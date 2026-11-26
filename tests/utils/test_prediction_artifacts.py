@@ -71,9 +71,15 @@ def test_null_repetitions_allow_combined_nested_random_init_and_shuffle():
 def test_null_repetitions_require_one_lag_and_a_control():
     model_spec = ModelSpec(constructor_name="probe")
     data_params = DataParams()
-    with pytest.raises(ValueError, match="exactly one"):
+    assert _validate_null_repetitions(
+        [0],
+        model_spec,
+        TrainingParams(shuffle_targets=True, num_null_repetitions=2),
+        data_params,
+    ) == (2, False)
+    with pytest.raises(ValueError, match="exactly one resolved lag"):
         _validate_null_repetitions(
-            [0, 100],
+            [-500, 0, 500],
             model_spec,
             TrainingParams(shuffle_targets=True, num_null_repetitions=2),
             data_params,

@@ -248,7 +248,7 @@ train-diver-volume-lags-sequential:
 	CONFIG_OVERRIDES="$(CONFIG_OVERRIDES)" \
 	DRY_RUN="$(DRY_RUN)" \
 	./submit_diver_volume_lags.sh
-
+	
 # Submit every single-subject Brain Treebank foundation config as its own Slurm job.
 # Each config already selects one of subjects 3, 7, or 10 and uses chunked preprocessing.
 # Usage:
@@ -290,6 +290,21 @@ train-foundation-random-init-controls:
 	@args=""; \
 	if [ "$(DRY_RUN)" = "1" ]; then args="$$args --dry-run"; fi; \
 	python scripts/submit_foundation_random_init_lags.py \
+		--run-scope="$(FOUNDATION_CONTROL_SCOPE)" \
+		--sbatch-flags="$(SBATCH_FLAGS)" \
+		--config-overrides="$(CONFIG_OVERRIDES)" \
+		$$args
+
+# Run random-init controls over the full trained lag grid (-1000..1000 step 100),
+# one seed, split into <=10h lag chunks.
+# Usage:
+#   make train-foundation-random-init-full
+#   make train-foundation-random-init-full FOUNDATION_CONTROL_SCOPE=super_subject DRY_RUN=1
+train-foundation-random-init-full:
+	@args=""; \
+	if [ "$(DRY_RUN)" = "1" ]; then args="$$args --dry-run"; fi; \
+	python scripts/submit_foundation_random_init_lags.py \
+		--full-lags \
 		--run-scope="$(FOUNDATION_CONTROL_SCOPE)" \
 		--sbatch-flags="$(SBATCH_FLAGS)" \
 		--config-overrides="$(CONFIG_OVERRIDES)" \
