@@ -38,6 +38,12 @@ Frozen foundation features are averaged over the time axis of each window before
 
 The vendored DIVER-1 attention (`models/diver/DIVER-1/models/original_moirai_encoder.py`) applies attention dropout only in training mode, so frozen, eval-mode feature extraction is deterministic.
 
+## Exact Linear Probe
+
+`exact_linear_probe` fits a linear readout in closed form instead of by gradient descent, so a probe's score reflects the features rather than optimizer settings, epoch budget, or early stopping. Frozen foundation features have far more columns (electrodes × model width) than rows, so the fit works in sample space: per fold, features are standardized with training-row statistics, the `[train; val] × train` Gram matrix is built once per lag for all folds by reading feature blocks (one chunk at a time for chunk stores), and `K_train` is eigendecomposed. Regression uses kernel ridge; binary and multiclass tasks use L2 logistic regression on the exact coordinates `U·diag(√e)`, which is equivalent to L2 logistic regression on the standardized features. Test rows enter only through `Z_test · w`, never the fit or the penalty choice.
+
+The penalty is chosen on the validation split from a log grid scaled by `trace(K_train)/n_train` (10^-4 to 10^4 by default), so one grid serves feature sets of any width; the model is fit on training rows only, matching how validation is used by the gradient-trained probe. The chosen solution is converted back to an ordinary linear layer on raw features, so checkpoints, metrics, saved predictions, and word-embedding metrics use the normal evaluation path. Gram decompositions are cached on the lag data and depend only on features and fold indices, so shuffled-target repetitions reuse them. The probe supports the `mse`, `bce_with_logits`, and `cross_entropy` losses.
+
 ## Chunked Preprocessing For Large Runs
 
 `DataParams.chunked_preprocessing` is an opt-in execution mode for lag datasets whose preprocessed tensors are too large to keep in memory. The default path still slices, preprocesses, and trains from a single in-memory tensor. When enabled, `RawNeuralDataset` computes the selected rows once per lag, preprocesses near-equal row chunks independently, writes temporary `.npz` files, and the training loop streams one chunk at a time through chunk-backed loaders.

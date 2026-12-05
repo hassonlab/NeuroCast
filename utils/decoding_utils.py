@@ -524,20 +524,6 @@ def _step_scheduler_after_validation(scheduler, metric_value):
         scheduler.step(metric_value)
 
 
-def _build_model_optimizer_scheduler(
-    model_spec,
-    lag,
-    fold,
-    loaders,
-    training_params,
-    device,
-):
-    model = build_model_from_spec(model_spec, lag=lag, fold=fold).to(device)
-    optimizer = _create_optimizer(model, training_params)
-    scheduler = _create_training_scheduler(optimizer, loaders, training_params)
-    return model, optimizer, scheduler
-
-
 def _create_training_history(metric_names):
     history = {
         f"{phase}_{name}": [] for phase in ("train", "val") for name in metric_names
@@ -831,6 +817,75 @@ def _train_fold(
     return history, test_mets, best_epoch
 
 
+def _fit_exact_fold(
+    model,
+    lag_data,
+    fold_indices,
+    fold_position,
+    target_splits,
+    loaders,
+    model_path,
+    training_params,
+    all_fns,
+    metric_names,
+    model_params,
+    device,
+):
+    """Fit a model with a closed-form `fit_exact` and score it like a trained fold.
+
+    The model selects its own regularization on the validation split; the fitted
+    model is then checkpointed and evaluated through the normal loaders so its
+    metrics and predictions match the gradient-trained path.
+    """
+
+    def score(outputs, targets):
+        result = compute_all_metrics(outputs, targets, all_fns, model_params)
+        result["loss"] = float(
+            torch.as_tensor(compute_loss(outputs, targets, training_params, all_fns))
+            .mean()
+            .item()
+        )
+        return result
+
+    start = time.time()
+    fit = model.fit_exact(
+        lag_data,
+        fold_indices,
+        fold_position,
+        target_splits,
+        training_params,
+        score,
+        device,
+    )
+    _save_checkpoint(model, model_path)
+    selected = training_params.early_stopping_metric
+    print(
+        f"Exact fit: regularization {fit['regularization']:.4g} selected by "
+        f"val {selected} {fit['val_scores'][fit['best_index']][selected]:.4f} "
+        f"({time.time() - start:.1f}s)"
+    )
+
+    history = _create_training_history(metric_names)
+    phase_mets = {
+        phase: _run_epoch(
+            model,
+            loaders[phase],
+            device,
+            training_params,
+            all_fns,
+            metric_names,
+            model_params,
+        )
+        for phase in ("train", "val", "test")
+    }
+    _append_epoch_metrics(history, phase_mets["train"], phase_mets["val"])
+    history["num_epochs"] = 1
+    history["regularization"] = fit["regularization"]
+    history["regularization_grid"] = fit["regularizations"]
+    history["regularization_val_scores"] = fit["val_scores"]
+    return history, phase_mets["test"], 0
+
+
 def _record_fold_results(cv_results, history, test_mets, metric_names, best_epoch):
     conf_matrices = {}
     for name in metric_names:
@@ -1097,7 +1152,9 @@ def train_decoding_model(
     prediction_records = []
     conf_matrices = {}
 
-    for fold, (tr_idx, va_idx, te_idx) in zip(fold_nums, fold_indices):
+    for fold_position, (fold, (tr_idx, va_idx, te_idx)) in enumerate(
+        zip(fold_nums, fold_indices)
+    ):
         cv_results["fold_nums"].append(fold)
 
         model_path = os.path.join(checkpoint_dir, f"best_model_fold{fold}.pt")
@@ -1121,30 +1178,43 @@ def train_decoding_model(
             fold,
         )
 
-        model, optimizer, scheduler = _build_model_optimizer_scheduler(
-            model_spec,
-            lag,
-            fold,
-            loaders,
-            training_params,
-            device,
-        )
-
-        history, test_mets, best_epoch = _train_fold(
-            model,
-            loaders,
-            optimizer,
-            scheduler,
-            model_path,
-            lag,
-            fold,
-            training_params,
-            all_fns,
-            metric_names,
-            model_spec.params,
-            device,
-            writer,
-        )
+        model = build_model_from_spec(model_spec, lag=lag, fold=fold).to(device)
+        if hasattr(model, "fit_exact"):
+            history, test_mets, best_epoch = _fit_exact_fold(
+                model,
+                lag_data,
+                fold_indices,
+                fold_position,
+                target_splits,
+                loaders,
+                model_path,
+                training_params,
+                all_fns,
+                metric_names,
+                model_spec.params,
+                device,
+            )
+            cv_results.setdefault("regularization", []).append(
+                history["regularization"]
+            )
+        else:
+            optimizer = _create_optimizer(model, training_params)
+            scheduler = _create_training_scheduler(optimizer, loaders, training_params)
+            history, test_mets, best_epoch = _train_fold(
+                model,
+                loaders,
+                optimizer,
+                scheduler,
+                model_path,
+                lag,
+                fold,
+                training_params,
+                all_fns,
+                metric_names,
+                model_spec.params,
+                device,
+                writer,
+            )
         fold_conf_matrices = _record_fold_results(
             cv_results, history, test_mets, metric_names, best_epoch
         )

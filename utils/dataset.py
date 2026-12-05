@@ -1,7 +1,7 @@
 import inspect
 import math
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
@@ -369,6 +369,8 @@ class PreprocessedChunkStore:
     data_df: pd.DataFrame
     targets: torch.Tensor
     subject_channel_counts: list[int]
+    # Lag-level results derived from the features, reused across null repetitions.
+    cache: dict = field(default_factory=dict, repr=False, compare=False)
 
     def cleanup(self):
         for path in self.chunk_paths:
@@ -376,6 +378,19 @@ class PreprocessedChunkStore:
                 Path(path).unlink()
             except FileNotFoundError:
                 pass
+        self.cache.clear()
+
+    @property
+    def num_feature_blocks(self) -> int:
+        return len(self.chunk_paths)
+
+    def feature_block(self, block_idx: int):
+        """Return one chunk's `(row_positions, features)`."""
+        with np.load(self.chunk_paths[block_idx]) as loaded:
+            return (
+                loaded["row_positions"].astype(np.int64, copy=False),
+                torch.from_numpy(np.asarray(loaded["data"], dtype=np.float32)),
+            )
 
     def get_loader(
         self,
@@ -411,9 +426,26 @@ class InMemoryLagData:
     targets: torch.Tensor
     data_df: pd.DataFrame
     subject_channel_counts: list[int]
+    # Lag-level results derived from the features, reused across null repetitions.
+    cache: dict = field(default_factory=dict, repr=False, compare=False)
 
     def cleanup(self):
-        pass
+        self.cache.clear()
+
+    # Rows per block when features are read in blocks (bounds float64 working memory).
+    FEATURE_BLOCK_ROWS = 2048
+
+    @property
+    def num_feature_blocks(self) -> int:
+        return max(1, -(-len(self.targets) // self.FEATURE_BLOCK_ROWS))
+
+    def feature_block(self, block_idx: int):
+        """Return `(row_positions, features)` for one contiguous block of rows."""
+        if not 0 <= block_idx < self.num_feature_blocks:
+            raise IndexError(block_idx)
+        start = block_idx * self.FEATURE_BLOCK_ROWS
+        stop = min(start + self.FEATURE_BLOCK_ROWS, len(self.targets))
+        return np.arange(start, stop, dtype=np.int64), self.neural_data[start:stop]
 
     def get_loader(
         self,
