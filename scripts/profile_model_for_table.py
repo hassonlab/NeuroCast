@@ -18,7 +18,7 @@ from core.config import ExperimentConfig, MultiTaskConfig
 from core import registry
 from utils import data_utils
 from utils.config_utils import load_config, get_nested_value
-from utils.dataset import RawNeuralDataset
+from utils.dataset import InMemoryLagData, RawNeuralDataset
 from utils.decoding_utils import (
     _build_fold_loaders,
     _create_optimizer,
@@ -338,12 +338,12 @@ def profile_config(
     cache_build_seconds = 0.0
     cache_peak = "n/a"
     loaders = _build_fold_loaders(
-        neural_data,
-        data_df,
+        InMemoryLagData(neural_data, Y, data_df, subject_channel_counts),
         unit_config.task_config,
         split_indices,
         target_splits,
         training_params,
+        fold_num,
     )
 
     all_fns = setup_metrics_and_loss(training_params)

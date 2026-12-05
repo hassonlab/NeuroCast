@@ -11,9 +11,9 @@ The main pipeline is:
 1. A config in `configs/` defines the dataset, task, data parameters, model, training settings, and output paths.
 2. A task in `tasks/` returns a canonical DataFrame with event times and prediction targets.
 3. A registered getter in `datasets/` loads each subject's MNE Raw and optionally maps canonical stimulus times to that subject's neural clock.
-4. `utils/dataset.py` slices lagged neural windows and applies registered preprocessors. Large runs can opt into disk-backed preprocessing chunks with `data_params.chunked_preprocessing.enabled`.
+4. `utils/dataset.py` slices lagged neural windows and applies registered preprocessors, returning one lag's rows as `InMemoryLagData` or, for large runs that opt into `data_params.chunked_preprocessing.enabled`, a disk-backed `PreprocessedChunkStore`. Both expose the same loader interface.
 5. `utils/model_utils.py` builds the configured model from the registry.
-6. `utils/decoding_utils.py` trains and evaluates the model across folds and lags. Single-lag null controls can set `training_params.num_null_repetitions` to produce independently seeded repetitions, per-repetition metrics/checkpoints, and an aggregate null summary.
+6. `utils/decoding_utils.py` trains and evaluates the model across folds and lags with a single `train_decoding_model` that works with either lag-data type. Single-lag null controls can set `training_params.num_null_repetitions` to produce independently seeded repetitions, per-repetition metrics/checkpoints, and an aggregate null summary.
 7. Metrics from `metrics/` are written to result directories. Runs with `training_params.save_test_predictions: true` also write best-checkpoint, out-of-fold test outputs to `test_predictions.h5` for paired analyses; full LLM token-logit outputs are intentionally unsupported.
 
 ## Important Folders and Files

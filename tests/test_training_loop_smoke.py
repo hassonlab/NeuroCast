@@ -25,7 +25,7 @@ import models.shared_decoders  # noqa: F401 - registers shared probe
 from utils import data_utils
 from utils import decoding_utils
 from utils.decoding_utils import run_training_over_lags
-from utils.dataset import RawNeuralDataset
+from utils.dataset import InMemoryLagData, RawNeuralDataset
 from utils.fold_utils import get_sequential_folds
 from utils.model_utils import build_model_from_spec
 
@@ -604,3 +604,39 @@ def test_run_single_task_smoke_with_disk_cache_preprocessor(tmp_path, monkeypatc
     assert list(checkpoint_dir.glob("disk_cache_first_*/lag_0/best_model_fold1.pt"))
     assert list(checkpoint_dir.glob("disk_cache_second_*/lag_0/best_model_fold1.pt"))
     assert SMOKE_STATS["preprocessor_calls"] == 1
+
+
+def test_in_memory_and_chunked_lag_data_give_the_same_fold_loaders(tmp_path):
+    dataset = RawNeuralDataset(_fake_raws(), _task_df(), 0.004)
+    params = _training_params()
+    task_config = _task_config(DataParams(window_width=0.004))
+    in_memory = InMemoryLagData(*dataset.get_data_for_lag(0))
+    chunked = dataset.build_preprocessed_chunks(0, num_chunks=3, cache_dir=tmp_path)
+    try:
+        tr_idx, va_idx, te_idx = get_sequential_folds(
+            in_memory.neural_data, num_folds=params.n_folds
+        )[0]
+        split_indices = {"train": tr_idx, "val": va_idx, "test": te_idx}
+        target_splits = decoding_utils._normalize_fold_targets(
+            in_memory.targets, tr_idx, va_idx, te_idx, params
+        )
+
+        def rows(lag_data):
+            loaders = decoding_utils._build_fold_loaders(
+                lag_data, task_config, split_indices, target_splits, params, fold=1
+            )
+            out = {}
+            for phase, loader in loaders.items():
+                batches = list(loader)  # one pass: train order changes per pass
+                features = torch.cat([batch[0] for batch in batches])
+                targets = torch.cat([batch[2] for batch in batches])
+                order = torch.argsort(features.flatten(1)[:, 0])  # train is shuffled
+                out[phase] = (features[order], targets[order])
+            return out
+
+        expected, actual = rows(in_memory), rows(chunked)
+        for phase in split_indices:
+            torch.testing.assert_close(actual[phase][0], expected[phase][0])
+            torch.testing.assert_close(actual[phase][1], expected[phase][1])
+    finally:
+        chunked.cleanup()

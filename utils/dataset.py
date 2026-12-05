@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import torch
-from torch.utils.data import Dataset
+from torch.utils.data import DataLoader, Dataset
 
 from utils import data_utils
 
@@ -397,6 +397,44 @@ class PreprocessedChunkStore:
             seed=seed,
             chunk_row_positions=self.chunk_row_positions,
         )
+
+
+@dataclass
+class InMemoryLagData:
+    """One lag's preprocessed rows held in memory.
+
+    Shares the interface of `PreprocessedChunkStore`, so training code does not
+    need to know whether a lag's features live in memory or in chunk files.
+    """
+
+    neural_data: torch.Tensor
+    targets: torch.Tensor
+    data_df: pd.DataFrame
+    subject_channel_counts: list[int]
+
+    def cleanup(self):
+        pass
+
+    def get_loader(
+        self,
+        indices,
+        task_config,
+        targets,
+        batch_size: int,
+        shuffle: bool = False,
+        seed: int = 0,
+    ):
+        # `seed` is unused: shuffling follows PyTorch's global random state, which
+        # keeps in-memory batch order identical to earlier results.
+        index = torch.as_tensor(indices, dtype=torch.long)
+        dataset = NeuralDictDataset(
+            self.neural_data[index],
+            data_utils.df_columns_to_tensors(
+                self.data_df, task_config.task_specific_config.input_fields, indices
+            ),
+            targets[index],
+        )
+        return DataLoader(dataset, batch_size=batch_size, shuffle=shuffle)
 
 
 class ChunkedPreprocessedLoader:
