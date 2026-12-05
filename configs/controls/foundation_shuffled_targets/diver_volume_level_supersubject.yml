@@ -27,6 +27,7 @@ task_config:
         feature_cache: true
         params:
           d_model: 256
+          temporal_patches_to_keep: 1
           deepspeed_pth_format: true
           e_layer: 12
           feature_cache: true

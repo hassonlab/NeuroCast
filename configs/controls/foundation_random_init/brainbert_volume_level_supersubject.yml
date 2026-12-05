@@ -32,7 +32,7 @@ task_config:
         params:
           feature_cache: true
           model_dir: /scratch/gpfs/HASSON/lucy/PODCAST/podcast-benchmark/models/brainbert/pretrained_model
-          temporal_patches_to_keep: 3
+          temporal_patches_to_keep: 1
         per_subject_feature_concat: false
         sub_models: {}
         random_init: true

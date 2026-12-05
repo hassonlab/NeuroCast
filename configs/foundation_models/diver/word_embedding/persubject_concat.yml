@@ -23,6 +23,7 @@ task_config:
           patch_sampling_rate: 500
           patch_size: 50
           d_model: 256
+          temporal_patches_to_keep: 1
           e_layer: 12
           ft_config: flatten_linear
           deepspeed_pth_format: true

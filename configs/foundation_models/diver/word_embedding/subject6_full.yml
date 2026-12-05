@@ -33,6 +33,7 @@ task_config:
         constructor_name: diver_finetune
         params:
           d_model: 256
+          temporal_patches_to_keep: 1
           deepspeed_pth_format: true
           e_layer: 12
           foundation_dir: /scratch/gpfs/HASSON/lucy/PODCAST/podcast-benchmark/models/diver/pretrained_model/256_mp_rank_00_model_states.pt

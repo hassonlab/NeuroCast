@@ -32,6 +32,12 @@ Foundation model configs list their ordered preprocessing steps directly and do 
 
 Nested foundation specs used by `foundation_feature_cache` are feature-extraction-only specs. They set `feature_cache: true` and omit task-specific head/training parameters such as `output_dim`, decoder activation, dropout, MLP sizes, and freeze controls. Legacy `embedding_dim` values are stripped when encountered. This keeps feature-cache identities stable across benchmark tasks within the same foundation model family; the downstream `mlp_probe_decoder` remains responsible for task-specific output shape and activation.
 
+## Time-Pooled Foundation Features
+
+Frozen foundation features are averaged over the time axis of each window before caching: BrainBERT and DIVER configs set `temporal_patches_to_keep: 1`, and PopT reduces time inside its encoder. Giving every probe one whole-window summary makes the comparison about the representations rather than how much within-window timing each probe can use, and keeps features at electrodes × model width. Model widths are intentionally not equalized. DIVER's pooling applies only with `feature_cache: true`, because its end-to-end finetune head is sized for the unpooled patch sequence.
+
+The vendored DIVER-1 attention (`models/diver/DIVER-1/models/original_moirai_encoder.py`) applies attention dropout only in training mode, so frozen, eval-mode feature extraction is deterministic.
+
 ## Chunked Preprocessing For Large Runs
 
 `DataParams.chunked_preprocessing` is an opt-in execution mode for lag datasets whose preprocessed tensors are too large to keep in memory. The default path still slices, preprocesses, and trains from a single in-memory tensor. When enabled, `RawNeuralDataset` computes the selected rows once per lag, preprocesses near-equal row chunks independently, writes temporary `.npz` files, and the training loop streams one chunk at a time through chunk-backed loaders.
@@ -98,4 +104,4 @@ Paper-result consolidation may use explicit model/task lag bounds under `cleanin
 
 ## Evaluation Metrics Over The Whole Split
 
-By default `_run_epoch` computes every metric per batch and averages over batches, in evaluation as in training. For rank metrics this is biased towards 0.5 at small batch sizes: ROC-AUC is computed within each batch only, and a batch holding one class scores 0.5. The foundation-model configs use `batch_size: 4`, and the CNN 32. `training_params.eval_metrics_over_full_split: true` scores the validation and test splits once, on the concatenated outputs, so the test ROC-AUC is the ROC-AUC of the test split and does not depend on batch size. It defaults to false, so earlier results reproduce unchanged.
+For rank metrics, averaging per-batch scores over batches is biased towards 0.5 at small batch sizes: ROC-AUC is computed within each batch only, and a batch holding one class scores 0.5. The foundation-model configs use `batch_size: 4`, and the CNN 32. `training_params.eval_metrics_over_full_split: true` scores the validation and test splits once, on the concatenated outputs, so the test ROC-AUC is the ROC-AUC of the test split and does not depend on batch size. It defaults to true; false selects per-batch averaging. Training-phase metrics remain per batch.
