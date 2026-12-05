@@ -292,6 +292,76 @@ def test_cnn_artifact_matches_reloaded_best_checkpoints(tmp_path):
             )
 
 
+def test_cnn_with_input_normalization_saves_reloadable_checkpoints(tmp_path):
+    output_dir = tmp_path / "cnn_results"
+    checkpoint_dir = tmp_path / "cnn_checkpoints"
+    task_df = _task_df()
+    raws = _fake_raws()
+    for raw in raws:
+        raw.apply_function(lambda x: x * 1e-6 + 2e-6, channel_wise=False)
+    model_spec = ModelSpec(
+        constructor_name="pitom_model",
+        params={
+            "input_channels": 4,
+            "output_dim": 1,
+            "conv_filters": 4,
+            "dropout": 0.0,
+            "output_activation": "linear",
+        },
+    )
+    params = _training_params()
+    params.epochs = 2
+    params.save_test_predictions = True
+    params.normalize_inputs = True
+    data_params = DataParams(window_width=0.02)
+
+    run_training_over_lags(
+        [0],
+        raws,
+        task_df,
+        preprocessing_fns=None,
+        model_spec=model_spec,
+        task_name="smoke_task",
+        training_params=params,
+        task_config=_task_config(data_params),
+        output_dir=str(output_dir),
+        checkpoint_dir=str(checkpoint_dir),
+        write_to_tensorboard=False,
+    )
+
+    neural, _, _, _ = RawNeuralDataset(
+        raws, task_df, data_params.window_width, include_sample_ids=True
+    ).get_data_for_lag(0)
+    folds = get_sequential_folds(neural, num_folds=params.n_folds)
+
+    with h5py.File(output_dir / "test_predictions.h5", "r") as artifact:
+        for fold, (train_indices, _, test_indices) in enumerate(folds, start=1):
+            model = decoding_utils.InputStandardizer(
+                build_model_from_spec(model_spec, lag=0, fold=fold),
+                torch.zeros(1, 4, 1),
+                torch.ones(1, 4, 1),
+            )
+            decoding_utils._load_checkpoint(
+                model, checkpoint_dir / "lag_0" / f"best_model_fold{fold}.pt"
+            )
+            train = neural[train_indices].double()
+            torch.testing.assert_close(
+                model.input_mean.ravel(),
+                train.mean(dim=(0, 2)).float(),
+                rtol=1e-4,
+                atol=1e-12,
+            )
+            model.eval()
+            with torch.no_grad():
+                expected_predictions = model(neural[test_indices]).numpy()
+            np.testing.assert_allclose(
+                artifact[f"lag_0/fold_{fold}"]["prediction"][:],
+                expected_predictions,
+                rtol=1e-6,
+                atol=1e-7,
+            )
+
+
 def test_run_training_over_lags_releases_memory_after_each_lag(
     tmp_path, monkeypatch
 ):

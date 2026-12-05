@@ -427,6 +427,58 @@ def _normalize_full_targets(Y, tr_idx, va_idx, te_idx, training_params: Training
     return normalized
 
 
+class InputStandardizer(nn.Module):
+    """Wrap a model so its neural input is z-scored per channel with fixed statistics."""
+
+    def __init__(self, model: nn.Module, mean: torch.Tensor, std: torch.Tensor):
+        super().__init__()
+        self.model = model
+        self.register_buffer("input_mean", mean)
+        self.register_buffer("input_std", std)
+
+    def forward(self, x, **kwargs):
+        return self.model((x - self.input_mean) / self.input_std, **kwargs)
+
+
+def _fold_input_normalization_stats(lag_data, tr_idx, fold: int):
+    """Per-channel mean and std of the training rows, broadcastable to one input batch."""
+    cache_key = ("input_normalization", fold)
+    cache = getattr(lag_data, "cache", None)
+    if cache is not None and cache_key in cache:
+        return cache[cache_key]
+
+    is_train = np.zeros(len(lag_data.targets), dtype=bool)
+    is_train[np.asarray(tr_idx, dtype=np.int64)] = True
+    total = total_sq = None
+    count = 0
+    num_dims = None
+    for block_idx in range(lag_data.num_feature_blocks):
+        rows, features = lag_data.feature_block(block_idx)
+        features = features[torch.as_tensor(is_train[rows])]
+        if len(features) == 0:
+            continue
+        if features.dim() < 2:
+            raise ValueError("normalize_inputs needs features with a channel axis (axis 1).")
+        num_dims = features.dim()
+        features = features.double().transpose(0, 1).reshape(features.shape[1], -1)
+        block_sum = features.sum(dim=1)
+        block_sq = (features * features).sum(dim=1)
+        total = block_sum if total is None else total + block_sum
+        total_sq = block_sq if total_sq is None else total_sq + block_sq
+        count += features.shape[1]
+    if count == 0:
+        raise ValueError("No training rows to compute input normalization statistics.")
+
+    mean = total / count
+    std = (total_sq / count - mean * mean).clamp_min(0).sqrt()
+    std = torch.where(std > 0, std, torch.ones_like(std))
+    shape = (1, -1, *([1] * (num_dims - 2)))
+    stats = (mean.float().reshape(shape), std.float().reshape(shape))
+    if cache is not None:
+        cache[cache_key] = stats
+    return stats
+
+
 def _build_fold_loaders(
     lag_data,
     task_config: TaskConfig,
@@ -1180,7 +1232,11 @@ def train_decoding_model(
             fold,
         )
 
-        model = build_model_from_spec(model_spec, lag=lag, fold=fold).to(device)
+        model = build_model_from_spec(model_spec, lag=lag, fold=fold)
+        if training_params.normalize_inputs and not hasattr(model, "fit_exact"):
+            input_mean, input_std = _fold_input_normalization_stats(lag_data, tr_idx, fold)
+            model = InputStandardizer(model, input_mean, input_std)
+        model = model.to(device)
         if hasattr(model, "fit_exact"):
             history, test_mets, best_epoch = _fit_exact_fold(
                 model,

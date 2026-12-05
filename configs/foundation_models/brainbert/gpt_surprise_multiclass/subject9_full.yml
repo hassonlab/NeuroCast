@@ -1,13 +1,8 @@
 config_setter_name: foundation_feature_cache
 model_spec:
-  constructor_name: mlp_probe_decoder
+  constructor_name: exact_linear_probe
   params:
-    layer_sizes:
-    - 3
-    dropout: 0.0
-    use_layer_norm: true
     output_dim: 3
-    embedding_dim: 3
   sub_models: {}
 task_config:
   data_params:
@@ -49,13 +44,13 @@ training_params:
   early_stopping_metric: roc_auc_multiclass
   early_stopping_patience: 10
   epochs: 100
-  lag_step_size: 500
+  lag_step_size: 100
   learning_rate: 1.0e-05
   loss_weights:
   - 1.0
   losses:
   - cross_entropy
-  max_lag: 1500
+  max_lag: 1100
   metrics:
   - roc_auc_multiclass
   - f1

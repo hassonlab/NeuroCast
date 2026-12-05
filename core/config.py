@@ -156,6 +156,10 @@ class TrainingParams:
     tensorboard_logging: bool = False
     # If true, normalizes targets (Y) to zero mean and unit variance using training set statistics.
     normalize_targets: bool = False
+    # If true, z-scores each input channel (axis 1 of the neural features) with the mean and std of the
+    # fold's training rows, pooled over every other axis. Gradient-trained models only; the exact linear
+    # probe always standardizes its own features.
+    normalize_inputs: bool = False
     # If true, shuffles targets to create a sanity check baseline (should break model performance).
     shuffle_targets: bool = False
     # Number of independently seeded repetitions for each lag in a null-control run.

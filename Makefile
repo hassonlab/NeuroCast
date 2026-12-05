@@ -19,7 +19,7 @@ SUBJECT_GROUPS ?=
 REGION_GROUPS ?=
 SUBJECT_BATCH_SIZE ?=
 REGION_BATCH_SIZE ?=
-TASKS ?= word_embedding_decoding_task,sentence_onset_task,gpt_surprise_task,gpt_surprise_multiclass_task,content_noncontent_task,pos_task,llm_decoding_task,whisper_embedding_decoding_task,iu_boundary_task,volume_level_decoding_task
+TASKS ?= word_embedding_decoding_task,sentence_onset_task,gpt_surprise_task,gpt_surprise_multiclass_task,content_noncontent_task,pos_task,whisper_embedding_decoding_task,iu_boundary_task,volume_level_decoding_task
 CONFIG_OVERRIDES ?=
 MIN_LAG ?=
 MAX_LAG ?=
@@ -324,8 +324,8 @@ train-foundation-shuffled-target-controls:
 		$$args
 
 # Submit random-init and shuffled-target controls as ordinary one-repetition
-# multi-lag jobs. Includes supersubject and subjects 1-9, excludes llm_decoding,
-# and splits -1000..1000 into [-1000, 0) and [0, 1000) jobs.
+# multi-lag jobs. Includes supersubject and subjects 1-9 for the reported tasks,
+# and splits lags -1000..1000 ms (100 ms steps) into -1000..-100 and 0..1000 jobs.
 # Usage: make train-foundation-one-shot-controls DRY_RUN=1
 train-foundation-one-shot-controls:
 	@args=""; \

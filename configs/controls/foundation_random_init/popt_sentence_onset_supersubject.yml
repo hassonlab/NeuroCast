@@ -1,13 +1,8 @@
 config_setter_name: foundation_feature_cache
 model_spec:
-  constructor_name: mlp_probe_decoder
+  constructor_name: exact_linear_probe
   params:
-    dropout: 0.0
-    embedding_dim: 1
-    layer_sizes:
-    - 1
     output_dim: 1
-    use_layer_norm: true
   sub_models: {}
 task_config:
   data_params:

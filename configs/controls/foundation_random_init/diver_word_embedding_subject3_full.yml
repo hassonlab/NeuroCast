@@ -1,13 +1,8 @@
 config_setter_name: foundation_feature_cache
 model_spec:
-  constructor_name: mlp_probe_decoder
+  constructor_name: exact_linear_probe
   params:
-    dropout: 0.0
-    embedding_dim: 50
-    layer_sizes:
-    - 50
     output_dim: 50
-    use_layer_norm: true
   sub_models: {}
 task_config:
   data_params:
@@ -74,7 +69,7 @@ training_params:
   - similarity_entropy
   min_lag: -500
   n_folds: 5
-  normalize_targets: true
+  normalize_targets: false
   smaller_is_better: false
   tensorboard_logging: false
   weight_decay: 1.0e-05

@@ -210,6 +210,7 @@ training_params:
 
   # Target manipulation
   normalize_targets: false      # Normalize targets to zero mean / unit variance
+  normalize_inputs: false       # Z-score each input channel with the fold's training rows (gradient-trained models)
   shuffle_targets: false        # Shuffle targets (sanity check baseline)
   num_null_repetitions: 1       # Repeat a single-lag null control with new seeds
   save_test_predictions: false  # Save out-of-fold test outputs to HDF5

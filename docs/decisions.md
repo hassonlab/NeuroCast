@@ -30,11 +30,13 @@ Reusable word-level label artifacts use unique `event_id`, stimulus-time `start`
 
 Foundation model configs list their ordered preprocessing steps directly and do not wrap them with `disk_cache_preprocessor`. They keep `config_setter_name: foundation_feature_cache` so nested foundation model settings are still prepared before training. Model-specific steps such as BrainBERT/PopT STFT are declared as explicit preprocessor entries with their own params instead of hidden `DataParams` flags.
 
-Nested foundation specs used by `foundation_feature_cache` are feature-extraction-only specs. They set `feature_cache: true` and omit task-specific head/training parameters such as `output_dim`, decoder activation, dropout, MLP sizes, and freeze controls. Legacy `embedding_dim` values are stripped when encountered. This keeps feature-cache identities stable across benchmark tasks within the same foundation model family; the downstream `mlp_probe_decoder` remains responsible for task-specific output shape and activation.
+Nested foundation specs used by `foundation_feature_cache` are feature-extraction-only specs. They set `feature_cache: true` and omit task-specific head/training parameters such as `output_dim`, decoder activation, dropout, MLP sizes, and freeze controls. Legacy `embedding_dim` values are stripped when encountered. This keeps feature-cache identities stable across benchmark tasks within the same foundation model family; the downstream `exact_linear_probe` remains responsible for task-specific output shape.
 
 ## Time-Pooled Foundation Features
 
 Frozen foundation features are averaged over the time axis of each window before caching: BrainBERT and DIVER configs set `temporal_patches_to_keep: 1`, and PopT reduces time inside its encoder. Giving every probe one whole-window summary makes the comparison about the representations rather than how much within-window timing each probe can use, and keeps features at electrodes × model width. Model widths are intentionally not equalized. DIVER's pooling applies only with `feature_cache: true`, because its end-to-end finetune head is sized for the unpooled patch sequence.
+
+BrainBERT and DIVER also have a three-bin variant in `configs/foundation_models_3bins/`, which measures how much within-window timing adds to each model's single-summary result. It lives outside `configs/foundation_models/` so null controls are generated only for the canonical one-bin configs. PopT reduces time inside its encoder, so it has no binned variant.
 
 The vendored DIVER-1 attention (`models/diver/DIVER-1/models/original_moirai_encoder.py`) applies attention dropout only in training mode, so frozen, eval-mode feature extraction is deterministic.
 
@@ -42,7 +44,9 @@ The vendored DIVER-1 attention (`models/diver/DIVER-1/models/original_moirai_enc
 
 `exact_linear_probe` fits a linear readout in closed form instead of by gradient descent, so a probe's score reflects the features rather than optimizer settings, epoch budget, or early stopping. Frozen foundation features have far more columns (electrodes × model width) than rows, so the fit works in sample space: per fold, features are standardized with training-row statistics, the `[train; val] × train` Gram matrix is built once per lag for all folds by reading feature blocks (one chunk at a time for chunk stores), and `K_train` is eigendecomposed. Regression uses kernel ridge; binary and multiclass tasks use L2 logistic regression on the exact coordinates `U·diag(√e)`, which is equivalent to L2 logistic regression on the standardized features. Logistic fits run on the probe's device with L-BFGS, preconditioned by the known coordinate scales (`TᵀT = diag(e)`) and warm started from the previous penalty, so weak penalties on separable training data stay cheap; there is no closed form for the logistic optimum. Each fold logs time spent on decomposition, penalty fits, penalty scoring, and weights. Test rows enter only through `Z_test · w`, never the fit or the penalty choice.
 
-The penalty is chosen on the validation split from a log grid scaled by `trace(K_train)/n_train` (10^-4 to 10^4 by default), so one grid serves feature sets of any width; the model is fit on training rows only, matching how validation is used by the gradient-trained probe. The chosen solution is converted back to an ordinary linear layer on raw features, so checkpoints, metrics, saved predictions, and word-embedding metrics use the normal evaluation path. Gram decompositions are cached on the lag data and depend only on features and fold indices, so shuffled-target repetitions reuse them. The probe supports the `mse`, `bce_with_logits`, and `cross_entropy` losses.
+The penalty is chosen on the validation split from a log grid scaled by `trace(K_train)/n_train` (10^-4 to 10^4 by default), so one grid serves feature sets of any width; the model is fit on training rows only, matching how validation is used by the gradient-trained probe. The chosen solution is converted back to an ordinary linear layer on raw features, so checkpoints, metrics, saved predictions, and word-embedding metrics use the normal evaluation path. Gram decompositions are cached on the lag data and depend only on features and fold indices, so shuffled-target repetitions reuse them. The probe supports the `mse`, `bce_with_logits`, and `cross_entropy` losses; binary configs use `bce_with_logits` with `output_dim: 1`.
+
+Every frozen-feature probe and the linear baseline use this probe, so the linear baseline and the foundation models differ only in their features. The linear baseline's features are one whole-window mean per electrode (`window_average_neural_data` with `num_average_samples: null`; `window_rms` for per-region volume level), matching the one time summary per window that foundation features get. The probe reads features directly from preprocessing rather than through a model forward pass, so any pooling must happen in preprocessing. Probe configs carry only `output_dim` (and DIVER's `coordinate_root`, which its data getter reads from the top-level model params).
 
 ## Chunked Preprocessing For Large Runs
 
@@ -61,8 +65,7 @@ DIVER volume-level configs use five temporary preprocessing chunks by default. T
 Brain Treebank foundation configs run one subject per job and use twenty temporary
 preprocessing chunks. Their full frozen feature matrices can exceed host memory, and
 there is no Brain Treebank supersubject condition that benefits from serializing the
-subjects in one process. Their linear probes use input dropout and stronger weight
-decay to address the train/test gap seen with high-dimensional cached features.
+subjects in one process.
 
 ## Neural-Only Training Loop
 
@@ -109,6 +112,12 @@ result discovery without creating a second training path.
 `ModelSpec.random_init` supports checkpoint-architecture controls. Model construction and checkpoint loading happen normally, after which native PyTorch initialization hooks reset standard layers. Any parameter left unchanged receives a `normal(0, 0.02)` fallback, ensuring custom directly registered parameters are also replaced while remaining reproducible under the global PyTorch random seed.
 
 Paper-result consolidation may use explicit model/task lag bounds under `cleaning.lag_bounds`. Filtering is performed before coverage validation and runnable-config generation so a deliberately narrower analysis range does not require rewriting source result CSVs.
+
+## Input and Target Scaling
+
+Every model sees inputs on a comparable scale without leaking test statistics. The exact linear probe z-scores each feature with the fold's training rows. BrainBERT and PopT receive STFTs z-scored within each window, as in their original preprocessing, and DIVER receives the raw signal in µV, the units it was pretrained on. The CNN baselines set `training_params.normalize_inputs: true`, which wraps the model in `InputStandardizer` with a per-electrode mean and std pooled over the fold's training rows and time samples. Brain Treebank high-gamma artifacts are stored in volts, with variance far below BatchNorm's epsilon, so unnormalized input would be shrunk to near zero by the CNN's first BatchNorm layer; the statistics are computed per fold so the dataset's units never matter.
+
+Targets are not normalized (`normalize_targets: false` in every config). Z-scoring each embedding dimension changes cosine similarity, which selects the probe's penalty and is a reported metric, so every model is fit and scored in the raw target space.
 
 ## Evaluation Metrics Over The Whole Split
 

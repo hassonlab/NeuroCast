@@ -7,6 +7,7 @@ model_params:
   num_models: 10
   embedding_dim: 1
 training_params:
+  normalize_inputs: true  # per-fold, per-electrode z-score from training rows
   tensorboard_logging: false
   batch_size: 64
   epochs: 10

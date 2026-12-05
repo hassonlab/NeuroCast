@@ -16,9 +16,11 @@ CONTROL_TYPES = {
     "random-init": Path("configs/controls/foundation_random_init"),
     "shuffled-targets": Path("configs/controls/foundation_shuffled_targets"),
 }
-EXCLUDED_TASKS = {"llm_decoding"}
+EXCLUDED_TASKS = {"llm_embedding_pretraining"}
 RUN_VARIANTS = ("supersubject", *(f"subject{i}_full" for i in range(1, 10)))
-LAG_RANGES = ((-1000, 0), (0, 1000))
+# max_lag is exclusive, so the second range ends at 1000 ms.
+LAG_STEP = 100
+LAG_RANGES = ((-1000, 0), (0, 1000 + LAG_STEP))
 
 
 def parse_args() -> argparse.Namespace:
@@ -112,7 +114,7 @@ def command_for_range(
         "--training_params.lag=null",
         f"--training_params.min_lag={min_lag}",
         f"--training_params.max_lag={max_lag}",
-        "--training_params.lag_step_size=500",
+        f"--training_params.lag_step_size={LAG_STEP}",
         f"--trial_name={config.stem}_{trial_control}_{range_tag}",
         *shlex.split(config_overrides),
     ]
