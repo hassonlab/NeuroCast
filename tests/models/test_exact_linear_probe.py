@@ -8,6 +8,7 @@ import metrics  # noqa: F401 - registers losses and metrics
 from core.config import DataParams, ModelSpec, TaskConfig, TrainingParams
 from models.exact_linear_probe import (
     ExactLinearProbe,
+    _fit_logistic,
     _fold_decompositions,
     create_exact_linear_probe,
 )
@@ -149,8 +150,38 @@ def test_multiclass_logistic_matches_feature_space_fit():
     Z = _standardize(X.astype(np.float64), tr)
     ref = LogisticRegression(C=1.0 / (2 * fit["regularization"]), tol=1e-10, max_iter=10000)
     ref.fit(Z[tr], y[tr])
+    # Softmax logits are defined up to a per-row constant; compare centered logits.
+    ours = _predict(probe, X[te])
+    theirs = ref.decision_function(Z[te])
     np.testing.assert_allclose(
-        _predict(probe, X[te]), ref.decision_function(Z[te]), rtol=1e-3, atol=1e-3
+        ours - ours.mean(1, keepdims=True),
+        theirs - theirs.mean(1, keepdims=True),
+        rtol=1e-3,
+        atol=1e-3,
+    )
+
+
+@pytest.mark.parametrize("lam", [1e-3, 1e3])
+def test_logistic_solver_matches_sklearn_at_extreme_penalties(lam):
+    """Weak penalties on separable data are the hard case for the solver."""
+    rng = np.random.default_rng(5)
+    n, r = 120, 200  # more coordinates than rows: training data is separable
+    X = rng.normal(size=(n, r))
+    y = (rng.random(n) > 0.5).astype(np.float64)
+    # Build exact coordinates T = U diag(sqrt(e)) from the Gram matrix, as the probe does.
+    eig, U = np.linalg.eigh(X @ X.T)
+    U, eig = torch.as_tensor(U), torch.as_tensor(eig)
+    T = U * eig.sqrt()
+
+    beta, bias = _fit_logistic(
+        T, eig, torch.as_tensor(y)[:, None], "binary", lam,
+        torch.zeros(n, 1, dtype=torch.float64), torch.zeros(1, dtype=torch.float64), 1000,
+    )
+    ref = LogisticRegression(C=1.0 / (2 * lam), tol=1e-12, max_iter=100000)
+    ref.fit(T.numpy(), y)
+    np.testing.assert_allclose(
+        (T @ beta + bias).numpy().ravel(), ref.decision_function(T.numpy()),
+        rtol=1e-4, atol=1e-4,
     )
 
 
@@ -230,6 +261,7 @@ def test_train_decoding_model_uses_exact_fit(tmp_path):
     )
 
     assert cv_results["num_epochs"] == [1, 1, 1]
+    assert set(histories[0]) >= {"regularization", "regularization_grid"}
     assert len(cv_results["regularization"]) == 3
     assert all(h["num_epochs"] == 1 for h in histories)
     assert np.mean(cv_results["test_corr"]) > 0.9

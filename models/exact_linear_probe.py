@@ -11,19 +11,20 @@ features rather than the feature covariance. Per fold:
 3. Sweep the regularization grid on the validation split:
    - mse: kernel ridge, alpha = U diag(1 / (e + lam)) U^T (y - mean(y)).
    - bce_with_logits / cross_entropy: logistic ridge on exact coordinates
-     T = U diag(sqrt(e)), which is equivalent to logistic ridge on the features.
+     T = U diag(sqrt(e)), which is equivalent to logistic ridge on the features,
+     solved on the device with preconditioned L-BFGS warm started along the grid.
 4. Map the chosen dual solution back to an ordinary linear layer on raw features,
    so evaluation, checkpoints, and saved predictions use the normal model path.
 
 Test rows are never used for fitting or selection.
 """
 
+import time
 import warnings
 
 import numpy as np
 import torch
 import torch.nn as nn
-from sklearn.linear_model import LogisticRegression
 
 from core import registry
 
@@ -74,11 +75,14 @@ class ExactLinearProbe(nn.Module):
 
         Returns:
             dict with the penalty grid `regularizations`, per-penalty
-            `val_scores`, the selected `best_index`, and the selected
-            `regularization` strength.
+            `val_scores`, the selected `best_index`, the selected
+            `regularization` strength, and per-step `timings` in seconds.
         """
         kind = _loss_kind(training_params)
+        timings = {}
+        start = time.time()
         fold = _fold_decompositions(lag_data, folds, device)[fold_position]
+        timings["decomposition"] = time.time() - start
         U, eig, KvaU = (fold[k].to(device) for k in ("U", "eig", "KvaU"))
         n_train = U.shape[0]
         lambdas = (eig.sum().item() / n_train) * np.logspace(
@@ -86,6 +90,7 @@ class ExactLinearProbe(nn.Module):
         )[::-1]  # strongest first, so logistic fits can warm start
 
         y_train, y_val = target_splits["train"], target_splits["val"]
+        start = time.time()
         if kind == "ridge":
             fits = _ridge_path(U, eig, KvaU, y_train, lambdas)
         else:
@@ -93,7 +98,10 @@ class ExactLinearProbe(nn.Module):
                 U, eig, KvaU, y_train, lambdas, kind, self.output_dim, self.max_iter
             )
 
+        timings["penalty_fits"] = time.time() - start
+        start = time.time()
         val_scores = [score(_as_outputs(fit["val"]), y_val) for fit in fits]
+        timings["penalty_scoring"] = time.time() - start
 
         metric = training_params.early_stopping_metric
         values = np.array([s[metric] for s in val_scores], dtype=float)
@@ -111,9 +119,11 @@ class ExactLinearProbe(nn.Module):
                 stacklevel=2,
             )
 
+        start = time.time()
         weights, bias = _primal_weights(
             lag_data, folds[fold_position][0], fold, fits[best], device
         )
+        timings["weights"] = time.time() - start
         self.linear(torch.zeros(1, weights.shape[0], device=device))  # materialize
         with torch.no_grad():
             self.linear.weight.copy_(weights.T.to(self.linear.weight))
@@ -124,6 +134,7 @@ class ExactLinearProbe(nn.Module):
             "val_scores": val_scores,
             "best_index": best,
             "regularization": float(lambdas[best]),
+            "timings": timings,
         }
 
 
@@ -162,41 +173,91 @@ def _ridge_path(U, eig, KvaU, y_train, lambdas):
 
 
 def _logistic_path(U, eig, KvaU, y_train, lambdas, kind, output_dim, max_iter):
-    root = eig.sqrt()
-    T_train = (U * root).cpu().numpy()
-    T_val = (KvaU / root).cpu().numpy()
-    labels = y_train.reshape(-1).to(torch.long).cpu().numpy()
-    num_classes = 2 if kind == "binary" else output_dim
     if kind == "binary" and output_dim != 1:
         raise ValueError("bce_with_logits needs output_dim: 1.")
-    if not set(np.unique(labels)) == set(range(num_classes)):
-        raise ValueError(
-            f"Every one of {num_classes} classes must appear in the training split; "
-            f"found {sorted(np.unique(labels).tolist())}."
-        )
+    root = eig.sqrt()
+    T_train = U * root
+    T_val = KvaU / root
+    if kind == "binary":
+        targets = y_train.reshape(-1, 1).to(U)
+    else:
+        targets = y_train.reshape(-1).to(device=U.device, dtype=torch.long)
+        if targets.min() < 0 or targets.max() >= output_dim:
+            raise ValueError(f"cross_entropy labels must lie in [0, {output_dim}).")
 
-    model = LogisticRegression(max_iter=max_iter, tol=1e-6, warm_start=True)
+    beta = U.new_zeros(U.shape[1], output_dim)
+    bias = U.new_zeros(output_dim)
     fits = []
-    for lam in lambdas:
-        # sklearn minimizes 0.5 * ||w||^2 + C * sum(loss); lam * ||w||^2 + sum(loss).
-        model.set_params(C=1.0 / (2.0 * lam))
-        model.fit(T_train, labels)
-        coef = torch.as_tensor(model.coef_, dtype=U.dtype, device=U.device)
-        intercept = torch.as_tensor(model.intercept_, dtype=U.dtype, device=U.device)
-        if kind == "multiclass" and num_classes == 2:
-            # sklearn returns one logit for two classes; softmax over [0, z] matches.
-            coef = torch.cat([torch.zeros_like(coef), coef])
-            intercept = torch.cat([torch.zeros_like(intercept), intercept])
-        T_val_t = torch.as_tensor(T_val, dtype=U.dtype, device=U.device)
+    for lam in lambdas:  # strongest first: each fit warm starts the next
+        beta, bias = _fit_logistic(T_train, eig, targets, kind, lam, beta, bias, max_iter)
         fits.append(
             {
-                "val": T_val_t @ coef.T + intercept,
+                "val": T_val @ beta + bias,
                 # w = Z_train^T U diag(1 / sqrt(e)) beta
-                "alpha": U @ (coef.T / root[:, None]),
-                "intercept": intercept,
+                "alpha": U @ (beta / root[:, None]),
+                "intercept": bias,
             }
         )
     return fits
+
+
+# Upper bound on the logistic loss curvature (sigma * (1 - sigma) <= 1/4).
+_CURVATURE = 0.25
+
+
+def _fit_logistic(T, eig, targets, kind, lam, beta0, bias0, max_iter, tol=1e-10):
+    """Minimize sum(loss(T beta + b)) + lam * ||beta||^2 with preconditioned L-BFGS.
+
+    T = U diag(sqrt(e)) has orthogonal columns with T^T T = diag(e), so the Hessian
+    is close to diag(c * e + 2 * lam) for the curvature c of the loss. Optimizing
+    scaled coordinates gamma = beta / scale with scale = (c * e + 2 * lam)^-1/2
+    makes the problem well conditioned at every penalty, including weak ones where
+    the unpenalized problem is separable.
+    """
+    n = T.shape[0]
+    scale = (n / (_CURVATURE * eig + 2.0 * lam)).sqrt()[:, None]
+    bias_scale = 1.0 / np.sqrt(_CURVATURE)
+    gamma = (beta0 / scale).clone().requires_grad_(True)
+    gamma_bias = (bias0 / bias_scale).clone().requires_grad_(True)
+
+    def objective():
+        beta = scale * gamma
+        logits = T @ beta + bias_scale * gamma_bias
+        if kind == "binary":
+            loss = nn.functional.binary_cross_entropy_with_logits(
+                logits, targets, reduction="sum"
+            )
+        else:
+            loss = nn.functional.cross_entropy(logits, targets, reduction="sum")
+        return (loss + lam * beta.square().sum()) / n
+
+    optimizer = torch.optim.LBFGS(
+        [gamma, gamma_bias],
+        lr=1.0,
+        max_iter=max_iter,
+        history_size=20,
+        tolerance_grad=tol,
+        tolerance_change=1e-15,
+        line_search_fn="strong_wolfe",
+    )
+
+    def closure():
+        optimizer.zero_grad()
+        value = objective()
+        value.backward()
+        return value
+
+    optimizer.step(closure)
+    closure()
+    grad_norm = max(gamma.grad.abs().max().item(), gamma_bias.grad.abs().max().item())
+    if grad_norm > 1e-6:  # well above the float64 stopping floor
+        warnings.warn(
+            f"exact_linear_probe logistic fit at regularization {lam:.3g} stopped with "
+            f"gradient {grad_norm:.2g} after max_iter={max_iter}.",
+            stacklevel=2,
+        )
+    with torch.no_grad():
+        return scale * gamma.detach(), bias_scale * gamma_bias.detach()
 
 
 def _flat_block(lag_data, block_idx, device):

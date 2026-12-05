@@ -862,7 +862,9 @@ def _fit_exact_fold(
     print(
         f"Exact fit: regularization {fit['regularization']:.4g} selected by "
         f"val {selected} {fit['val_scores'][fit['best_index']][selected]:.4f} "
-        f"({time.time() - start:.1f}s)"
+        f"({time.time() - start:.1f}s: "
+        + ", ".join(f"{step} {secs:.1f}s" for step, secs in fit["timings"].items())
+        + ")"
     )
 
     history = _create_training_history(metric_names)
