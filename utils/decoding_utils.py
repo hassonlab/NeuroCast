@@ -164,7 +164,12 @@ def validate_early_stopping_config(training_params: TrainingParams):
     Raises:
         ValueError: If early stopping metric is not in available metrics
     """
-    available_metrics = [training_params.loss_name] + training_params.metrics
+    losses = (
+        [training_params.loss_name]
+        if training_params.loss_name
+        else list(training_params.losses)
+    )
+    available_metrics = losses + list(training_params.metrics)
 
     if training_params.early_stopping_metric not in available_metrics:
         raise ValueError(

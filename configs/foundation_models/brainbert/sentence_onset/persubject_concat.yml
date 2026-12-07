@@ -53,7 +53,7 @@ training_params:
   - f1_logits
   - precision_logits
   - acc_logits
-  early_stopping_metric: f1_logits
+  early_stopping_metric: roc_auc
   smaller_is_better: false
 trial_name: brainbert_persubject_concat_sentence_onset
 model_spec:

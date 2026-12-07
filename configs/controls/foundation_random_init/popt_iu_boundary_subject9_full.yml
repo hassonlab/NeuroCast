@@ -47,7 +47,7 @@ task_config:
     negatives_per_positive: 2
 training_params:
   batch_size: 4
-  early_stopping_metric: f1_logits
+  early_stopping_metric: roc_auc
   early_stopping_patience: 10
   epochs: 100
   lag_step_size: 500

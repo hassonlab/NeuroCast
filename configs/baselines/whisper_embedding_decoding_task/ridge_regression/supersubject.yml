@@ -27,6 +27,7 @@ training_params:
   - mse
   - corr
   - cosine_dist
+  - cosine_sim
   - pairwise_accuracy
   early_stopping_metric: cosine_sim
   smaller_is_better: false

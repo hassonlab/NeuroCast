@@ -44,7 +44,7 @@ training_params:
   - specificity
   - f1
   - precision
-  early_stopping_metric: f1
+  early_stopping_metric: roc_auc
   smaller_is_better: false
 trial_name: sentence_onset_lr_per_region
 model_spec:

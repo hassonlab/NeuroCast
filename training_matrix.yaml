@@ -99,17 +99,6 @@ foundation_models/brainbert:
   - configs/foundation_models/brainbert/whisper_embedding/subject7_full.yml
   - configs/foundation_models/brainbert/whisper_embedding/subject8_full.yml
   - configs/foundation_models/brainbert/whisper_embedding/subject9_full.yml
-  llm_embedding_pretraining_task:
-  - configs/foundation_models/brainbert/llm_embedding_pretraining/supersubject.yml
-  - configs/foundation_models/brainbert/llm_embedding_pretraining/subject1_full.yml
-  - configs/foundation_models/brainbert/llm_embedding_pretraining/subject2_full.yml
-  - configs/foundation_models/brainbert/llm_embedding_pretraining/subject3_full.yml
-  - configs/foundation_models/brainbert/llm_embedding_pretraining/subject4_full.yml
-  - configs/foundation_models/brainbert/llm_embedding_pretraining/subject5_full.yml
-  - configs/foundation_models/brainbert/llm_embedding_pretraining/subject6_full.yml
-  - configs/foundation_models/brainbert/llm_embedding_pretraining/subject7_full.yml
-  - configs/foundation_models/brainbert/llm_embedding_pretraining/subject8_full.yml
-  - configs/foundation_models/brainbert/llm_embedding_pretraining/subject9_full.yml
   sentence_onset_task:
   - configs/foundation_models/brainbert/sentence_onset/supersubject.yml
   - configs/foundation_models/brainbert/sentence_onset/subject1_full.yml
@@ -210,17 +199,6 @@ foundation_models/diver:
   - configs/foundation_models/diver/whisper_embedding/subject7_full.yml
   - configs/foundation_models/diver/whisper_embedding/subject8_full.yml
   - configs/foundation_models/diver/whisper_embedding/subject9_full.yml
-  llm_embedding_pretraining_task:
-  - configs/foundation_models/diver/llm_embedding_pretraining/supersubject.yml
-  - configs/foundation_models/diver/llm_embedding_pretraining/subject1_full.yml
-  - configs/foundation_models/diver/llm_embedding_pretraining/subject2_full.yml
-  - configs/foundation_models/diver/llm_embedding_pretraining/subject3_full.yml
-  - configs/foundation_models/diver/llm_embedding_pretraining/subject4_full.yml
-  - configs/foundation_models/diver/llm_embedding_pretraining/subject5_full.yml
-  - configs/foundation_models/diver/llm_embedding_pretraining/subject6_full.yml
-  - configs/foundation_models/diver/llm_embedding_pretraining/subject7_full.yml
-  - configs/foundation_models/diver/llm_embedding_pretraining/subject8_full.yml
-  - configs/foundation_models/diver/llm_embedding_pretraining/subject9_full.yml
   sentence_onset_task:
   - configs/foundation_models/diver/sentence_onset/supersubject.yml
   - configs/foundation_models/diver/sentence_onset/subject1_full.yml
@@ -321,17 +299,6 @@ foundation_models/popt:
   - configs/foundation_models/popt/whisper_embedding/subject7_full.yml
   - configs/foundation_models/popt/whisper_embedding/subject8_full.yml
   - configs/foundation_models/popt/whisper_embedding/subject9_full.yml
-  llm_embedding_pretraining_task:
-  - configs/foundation_models/popt/llm_embedding_pretraining/supersubject.yml
-  - configs/foundation_models/popt/llm_embedding_pretraining/subject1_full.yml
-  - configs/foundation_models/popt/llm_embedding_pretraining/subject2_full.yml
-  - configs/foundation_models/popt/llm_embedding_pretraining/subject3_full.yml
-  - configs/foundation_models/popt/llm_embedding_pretraining/subject4_full.yml
-  - configs/foundation_models/popt/llm_embedding_pretraining/subject5_full.yml
-  - configs/foundation_models/popt/llm_embedding_pretraining/subject6_full.yml
-  - configs/foundation_models/popt/llm_embedding_pretraining/subject7_full.yml
-  - configs/foundation_models/popt/llm_embedding_pretraining/subject8_full.yml
-  - configs/foundation_models/popt/llm_embedding_pretraining/subject9_full.yml
   sentence_onset_task:
   - configs/foundation_models/popt/sentence_onset/supersubject.yml
   - configs/foundation_models/popt/sentence_onset/subject1_full.yml

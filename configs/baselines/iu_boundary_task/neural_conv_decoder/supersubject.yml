@@ -32,7 +32,7 @@ training_params:
   - specificity
   - f1
   - precision
-  early_stopping_metric: f1
+  early_stopping_metric: roc_auc
   smaller_is_better: false
 trial_name: iu_boundary_lr_supersubject
 model_spec:

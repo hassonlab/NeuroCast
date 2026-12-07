@@ -141,6 +141,21 @@ class TestEarlyStoppingSetup:
         # Should not raise exception
         decoding_utils.validate_early_stopping_config(params2)
 
+    def test_validate_early_stopping_config_uses_losses_list(self):
+        """Losses configured through ``losses`` are valid early stopping metrics."""
+        params = TrainingParams(
+            losses=["mse"], metrics=["corr"], early_stopping_metric="mse"
+        )
+        decoding_utils.validate_early_stopping_config(params)
+
+        missing = TrainingParams(
+            losses=["mse"],
+            metrics=["mse", "cosine_dist"],
+            early_stopping_metric="cosine_sim",
+        )
+        with pytest.raises(ValueError, match="Early stopping metric.*must be either"):
+            decoding_utils.validate_early_stopping_config(missing)
+
     def test_validate_early_stopping_config_invalid(self):
         """Test that invalid early stopping configurations raise ValueError."""
         params = TrainingParams(

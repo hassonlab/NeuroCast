@@ -42,7 +42,7 @@ training_params:
   - confusion_matrix
   early_stopping_metric: roc_auc_multiclass
   smaller_is_better: false
-trial_name: gpt_surprise_per_region
+trial_name: gpt_surprise_multiclass_per_region
 model_spec:
   constructor_name: ensemble_pitom_model
   params:

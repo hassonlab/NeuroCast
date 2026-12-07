@@ -31,7 +31,7 @@ training_params:
   lag_step_size: 100
   losses: [bce]
   metrics: [roc_auc, sensitivity, specificity, f1, precision]
-  early_stopping_metric: f1
+  early_stopping_metric: roc_auc
   smaller_is_better: false
 trial_name: brain_treebank_cars2_sentence_onset_per_subject
 model_spec:

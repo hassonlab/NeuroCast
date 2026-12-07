@@ -48,6 +48,10 @@ The penalty is chosen on the validation split from a log grid scaled by `trace(K
 
 Every frozen-feature probe and the linear baseline use this probe, so the linear baseline and the foundation models differ only in their features. The linear baseline's features are one whole-window mean per electrode (`window_average_neural_data` with `num_average_samples: null`; `window_rms` for per-region volume level), matching the one time summary per window that foundation features get. The probe reads features directly from preprocessing rather than through a model forward pass, so any pooling must happen in preprocessing. Probe configs carry only `output_dim` (and DIVER's `coordinate_root`, which its data getter reads from the top-level model params).
 
+## Early Stopping Metrics
+
+Each task uses one early stopping (or, for the exact probe, penalty selection) metric across every model, so models on the same task are tuned toward the same target. Binary onset tasks (sentence onset, IU boundary) use `roc_auc`, the metric the paper reports, rather than F1, which depends on a 0.5 threshold. `main.py` validates that the metric is a configured loss or metric before any data loads, because the exact probe otherwise fails only after building features.
+
 ## Chunked Preprocessing For Large Runs
 
 `DataParams.chunked_preprocessing` is an opt-in execution mode for lag datasets whose preprocessed tensors are too large to keep in memory. The default path still slices, preprocesses, and trains from a single in-memory tensor. When enabled, `RawNeuralDataset` computes the selected rows once per lag, preprocesses near-equal row chunks independently, writes temporary `.npz` files, and the training loop streams one chunk at a time through chunk-backed loaders.
