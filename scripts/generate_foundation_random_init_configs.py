@@ -12,9 +12,6 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 FOUNDATION_CONFIG_ROOT = REPO_ROOT / "configs" / "foundation_models"
 CONTROL_CONFIG_ROOT = REPO_ROOT / "configs" / "controls" / "foundation_random_init"
 NUM_NULL_REPETITIONS = 1
-MIN_LAG = -500
-MAX_LAG = 1000
-LAG_STEP = 500
 
 
 def iter_control_templates() -> list[Path]:
@@ -32,10 +29,7 @@ def build_random_init_config(template_cfg: dict) -> dict:
     foundation_params["foundation_model_spec"]["random_init"] = True
     training_params = cfg.setdefault("training_params", {})
     training_params["num_null_repetitions"] = NUM_NULL_REPETITIONS
-    training_params.pop("lag", None)
-    training_params["min_lag"] = MIN_LAG
-    training_params["max_lag"] = MAX_LAG
-    training_params["lag_step_size"] = LAG_STEP
+    # Keep the template's lag sweep so controls line up with the trained results.
     cfg["trial_name"] = f"{cfg['trial_name']}_random_init"
     return cfg
 

@@ -6,9 +6,16 @@ from __future__ import annotations
 import argparse
 import shlex
 import subprocess
+import sys
 from pathlib import Path
 
 import yaml
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from scripts.job_time_limit import time_flag  # noqa: E402
 
 
 FOUNDATION_MODELS = ("brainbert", "diver", "popt")
@@ -102,14 +109,7 @@ def command_for_range(
     range_tag = f"{min_lag}-to-{max_lag}"
     config_tag = config.stem.replace("_", "-")
     trial_control = control_type.replace("-", "_")
-    return [
-        "sbatch",
-        f"--job-name=foundation-{control_type}-{config_tag}-{range_tag}",
-        *shlex.split(sbatch_flags),
-        "submit.sh",
-        "main.py",
-        "--config",
-        str(config),
+    main_args = [
         "--training_params.num_null_repetitions=1",
         "--training_params.lag=null",
         f"--training_params.min_lag={min_lag}",
@@ -117,6 +117,18 @@ def command_for_range(
         f"--training_params.lag_step_size={LAG_STEP}",
         f"--trial_name={config.stem}_{trial_control}_{range_tag}",
         *shlex.split(config_overrides),
+    ]
+    # The estimated limit comes before user flags so an explicit --time wins.
+    return [
+        "sbatch",
+        f"--job-name=foundation-{control_type}-{config_tag}-{range_tag}",
+        time_flag(config, main_args),
+        *shlex.split(sbatch_flags),
+        "submit.sh",
+        "main.py",
+        "--config",
+        str(config),
+        *main_args,
     ]
 
 

@@ -24,7 +24,6 @@ task_config:
         feature_cache: true
         params:
           d_model: 256
-          temporal_patches_to_keep: 1
           deepspeed_pth_format: true
           e_layer: 12
           feature_cache: true
@@ -34,6 +33,7 @@ task_config:
           mup_weights: true
           patch_sampling_rate: 500
           patch_size: 50
+          temporal_patches_to_keep: 1
         per_subject_feature_concat: false
         sub_models: {}
       mode: normal

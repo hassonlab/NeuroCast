@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 
 import argparse
+import re
 from pathlib import Path
 
 import yaml
@@ -29,8 +30,13 @@ def main() -> int:
         "--tasks",
         help="Comma-separated task filters, e.g. sentence_onset_task.",
     )
+    parser.add_argument(
+        "--match",
+        help="Regex a config path must contain, e.g. 'supersubject\\.yml$'.",
+    )
     args = parser.parse_args()
 
+    config_pattern = re.compile(args.match) if args.match else None
     model_filter = _parse_csv_arg(args.models)
     task_filter = _parse_csv_arg(args.tasks)
 
@@ -45,6 +51,8 @@ def main() -> int:
             if task_filter and task_name not in task_filter:
                 continue
             for config_name in configs:
+                if config_pattern and not config_pattern.search(config_name):
+                    continue
                 print(f"{model_name}|{task_name}|{config_name}")
 
     return 0

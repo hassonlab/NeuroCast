@@ -48,18 +48,18 @@ training_params:
   early_stopping_metric: mse
   early_stopping_patience: 10
   epochs: 100
-  lag_step_size: 500
+  lag_step_size: 100
   learning_rate: 1.0e-05
   loss_weights:
   - 1.0
   losses:
   - mse
-  max_lag: 1000
+  max_lag: 1100
   metrics:
   - mse
   - corr
   - r2
-  min_lag: -500
+  min_lag: -1000
   n_folds: 5
   smaller_is_better: true
   tensorboard_logging: false

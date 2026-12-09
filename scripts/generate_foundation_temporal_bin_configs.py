@@ -43,11 +43,18 @@ def build_config(source: dict, model: str, num_bins: int) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--num-bins", type=int, default=3)
+    parser.add_argument(
+        "--models",
+        nargs="+",
+        choices=MODELS,
+        default=list(MODELS),
+        help="Models to generate (the 10-bin tree is DIVER only).",
+    )
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
     written = 0
-    for model in MODELS:
+    for model in args.models:
         for task_dir in sorted((SOURCE_ROOT / model).iterdir()):
             if not task_dir.is_dir() or task_dir.name in EXCLUDED_TASKS:
                 continue

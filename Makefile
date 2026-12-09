@@ -10,8 +10,13 @@ JOB_NAME ?= "$(PREFIX)-$(CONFIG_JOB_TAG)-$(USR)-$(DT)"
 
 # To run locally
 CMD = python
-# To batch on slurm
-# CMD = sbatch --job-name=$(JOB_NAME) submit.sh
+# To batch on slurm. $$time_flag is set by train-config from job_time_limits.yaml;
+# a --time in SBATCH_FLAGS comes later on the command line and takes precedence.
+# CMD = sbatch --job-name=$(JOB_NAME) $$time_flag $(SBATCH_FLAGS) submit.sh
+
+# Slurm --time per job: auto (estimate from job_time_limits.yaml via
+# scripts/job_time_limit.py), off (use submit.sh's #SBATCH default), or HH:MM:SS.
+JOB_TIME ?= auto
 
 SUBJECTS ?= 1 3 4 5 6 7 8 9
 REGIONS ?= EAC MTG ITG TP IFG TPJ PRC PC RIGHT
@@ -35,12 +40,18 @@ BTB_FOUNDATION_MODELS ?= brainbert diver popt
 # Usage:
 #   make train-config CONFIG=configs/baselines/word_embedding_decoding_task/neural_conv_decoder/gpt2_supersubject.yml
 #   make train-config CONFIG=configs/baselines/sentence_onset_task/neural_conv_decoder/per_subject.yml CONFIG_OVERRIDES='--training_params.epochs=5'
+#   make train-config CONFIG=... JOB_TIME=04:00:00   # or JOB_TIME=off
 train-config:
 	@if [ -z "$(CONFIG)" ]; then \
 		echo "CONFIG is required"; \
 		exit 1; \
 	fi
 	mkdir -p logs
+	case "$(JOB_TIME)" in \
+		auto) time_flag=$$(python scripts/job_time_limit.py --config "$(CONFIG)" -- $(CONFIG_OVERRIDES) $(OVERRIDES)) || exit 1 ;; \
+		off) time_flag="" ;; \
+		*) time_flag="--time=$(JOB_TIME)" ;; \
+	esac; \
 	$(CMD) main.py \
 		--config "$(CONFIG)" \
 		$(CONFIG_OVERRIDES) \
@@ -53,6 +64,7 @@ train-config:
 #   make train-all TASKS=sentence_onset_task                          # Run only sentence_onset_task configs
 #   make train-all CONFIG_OVERRIDES='--training_params.epochs=5'       # Apply overrides to every config
 #   make train-all MODELS=baselines/neural_conv_decoder,baselines/time_pooling_model TASKS=word_embedding_decoding_task
+#   make train-all MODELS=foundation_models/diver MATCH='supersubject\.yml$$'   # Regex on config paths
 # To run locally instead of with slurm, comment out CMD in this file to use python directly
 train-all:
 	@mkdir -p logs
@@ -61,7 +73,8 @@ train-all:
 	if [ -n "$(MODELS)" ]; then models_arg="--models $(MODELS)"; fi; \
 	tasks_arg=""; \
 	if [ -n "$(TASKS)" ]; then tasks_arg="--tasks $(TASKS)"; fi; \
-	for target in $$(python scripts/generate_training_targets.py $$models_arg $$tasks_arg); do \
+	targets=$$(python scripts/generate_training_targets.py $$models_arg $$tasks_arg --match '$(MATCH)') || exit 1; \
+	for target in $$targets; do \
 		model=$$(echo $$target | cut -d'|' -f1); \
 		task=$$(echo $$target | cut -d'|' -f2); \
 		config=$$(echo $$target | cut -d'|' -f3); \
@@ -279,8 +292,8 @@ train-brain-treebank-foundations:
 	done; \
 	echo "Brain Treebank foundation jobs: $$submitted"
 
-# Submit one repeated random-init job per lag and foundation condition represented
-# in benchmark-results. Defaults to -500, 0, and 500 ms with 10 repetitions.
+# Submit one random-init job per foundation condition represented in
+# benchmark-results, using the config's lag sweep (-1000..1000 ms, 100 ms steps).
 # Usage:
 #   make train-foundation-random-init-controls
 #   make train-foundation-random-init-controls FOUNDATION_CONTROL_SCOPE=super_subject

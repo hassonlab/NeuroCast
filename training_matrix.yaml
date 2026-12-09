@@ -41,6 +41,10 @@ baselines/neural_conv_decoder:
   - configs/baselines/iu_boundary_task/neural_conv_decoder/supersubject.yml
   - configs/baselines/iu_boundary_task/neural_conv_decoder/per_subject.yml
   - configs/baselines/iu_boundary_task/neural_conv_decoder/per_region.yml
+  volume_level_decoding_task:
+  - configs/baselines/volume_level_decoding_task/neural_conv_decoder/supersubject.yml
+  - configs/baselines/volume_level_decoding_task/neural_conv_decoder/per_subject.yml
+  - configs/baselines/volume_level_decoding_task/neural_conv_decoder/per_region.yml
 baselines/simple_models:
   word_embedding_decoding_task:
   - configs/baselines/word_embedding_decoding_task/ridge_regression/supersubject.yml
@@ -578,3 +582,370 @@ foundation_models_3bins/diver:
   - configs/foundation_models_3bins/diver/volume_level/subject7_full.yml
   - configs/foundation_models_3bins/diver/volume_level/subject8_full.yml
   - configs/foundation_models_3bins/diver/volume_level/subject9_full.yml
+foundation_models_10bins/diver:
+  word_embedding_decoding_task:
+  - configs/foundation_models_10bins/diver/word_embedding/supersubject.yml
+  - configs/foundation_models_10bins/diver/word_embedding/subject1_full.yml
+  - configs/foundation_models_10bins/diver/word_embedding/subject2_full.yml
+  - configs/foundation_models_10bins/diver/word_embedding/subject3_full.yml
+  - configs/foundation_models_10bins/diver/word_embedding/subject4_full.yml
+  - configs/foundation_models_10bins/diver/word_embedding/subject5_full.yml
+  - configs/foundation_models_10bins/diver/word_embedding/subject6_full.yml
+  - configs/foundation_models_10bins/diver/word_embedding/subject7_full.yml
+  - configs/foundation_models_10bins/diver/word_embedding/subject8_full.yml
+  - configs/foundation_models_10bins/diver/word_embedding/subject9_full.yml
+  whisper_embedding_decoding_task:
+  - configs/foundation_models_10bins/diver/whisper_embedding/supersubject.yml
+  - configs/foundation_models_10bins/diver/whisper_embedding/subject1_full.yml
+  - configs/foundation_models_10bins/diver/whisper_embedding/subject2_full.yml
+  - configs/foundation_models_10bins/diver/whisper_embedding/subject3_full.yml
+  - configs/foundation_models_10bins/diver/whisper_embedding/subject4_full.yml
+  - configs/foundation_models_10bins/diver/whisper_embedding/subject5_full.yml
+  - configs/foundation_models_10bins/diver/whisper_embedding/subject6_full.yml
+  - configs/foundation_models_10bins/diver/whisper_embedding/subject7_full.yml
+  - configs/foundation_models_10bins/diver/whisper_embedding/subject8_full.yml
+  - configs/foundation_models_10bins/diver/whisper_embedding/subject9_full.yml
+  sentence_onset_task:
+  - configs/foundation_models_10bins/diver/sentence_onset/supersubject.yml
+  - configs/foundation_models_10bins/diver/sentence_onset/subject1_full.yml
+  - configs/foundation_models_10bins/diver/sentence_onset/subject2_full.yml
+  - configs/foundation_models_10bins/diver/sentence_onset/subject3_full.yml
+  - configs/foundation_models_10bins/diver/sentence_onset/subject4_full.yml
+  - configs/foundation_models_10bins/diver/sentence_onset/subject5_full.yml
+  - configs/foundation_models_10bins/diver/sentence_onset/subject6_full.yml
+  - configs/foundation_models_10bins/diver/sentence_onset/subject7_full.yml
+  - configs/foundation_models_10bins/diver/sentence_onset/subject8_full.yml
+  - configs/foundation_models_10bins/diver/sentence_onset/subject9_full.yml
+  gpt_surprise_task:
+  - configs/foundation_models_10bins/diver/gpt_surprise/supersubject.yml
+  - configs/foundation_models_10bins/diver/gpt_surprise/subject1_full.yml
+  - configs/foundation_models_10bins/diver/gpt_surprise/subject2_full.yml
+  - configs/foundation_models_10bins/diver/gpt_surprise/subject3_full.yml
+  - configs/foundation_models_10bins/diver/gpt_surprise/subject4_full.yml
+  - configs/foundation_models_10bins/diver/gpt_surprise/subject5_full.yml
+  - configs/foundation_models_10bins/diver/gpt_surprise/subject6_full.yml
+  - configs/foundation_models_10bins/diver/gpt_surprise/subject7_full.yml
+  - configs/foundation_models_10bins/diver/gpt_surprise/subject8_full.yml
+  - configs/foundation_models_10bins/diver/gpt_surprise/subject9_full.yml
+  gpt_surprise_multiclass_task:
+  - configs/foundation_models_10bins/diver/gpt_surprise_multiclass/supersubject.yml
+  - configs/foundation_models_10bins/diver/gpt_surprise_multiclass/subject1_full.yml
+  - configs/foundation_models_10bins/diver/gpt_surprise_multiclass/subject2_full.yml
+  - configs/foundation_models_10bins/diver/gpt_surprise_multiclass/subject3_full.yml
+  - configs/foundation_models_10bins/diver/gpt_surprise_multiclass/subject4_full.yml
+  - configs/foundation_models_10bins/diver/gpt_surprise_multiclass/subject5_full.yml
+  - configs/foundation_models_10bins/diver/gpt_surprise_multiclass/subject6_full.yml
+  - configs/foundation_models_10bins/diver/gpt_surprise_multiclass/subject7_full.yml
+  - configs/foundation_models_10bins/diver/gpt_surprise_multiclass/subject8_full.yml
+  - configs/foundation_models_10bins/diver/gpt_surprise_multiclass/subject9_full.yml
+  content_noncontent_task:
+  - configs/foundation_models_10bins/diver/content_noncontent/supersubject.yml
+  - configs/foundation_models_10bins/diver/content_noncontent/subject1_full.yml
+  - configs/foundation_models_10bins/diver/content_noncontent/subject2_full.yml
+  - configs/foundation_models_10bins/diver/content_noncontent/subject3_full.yml
+  - configs/foundation_models_10bins/diver/content_noncontent/subject4_full.yml
+  - configs/foundation_models_10bins/diver/content_noncontent/subject5_full.yml
+  - configs/foundation_models_10bins/diver/content_noncontent/subject6_full.yml
+  - configs/foundation_models_10bins/diver/content_noncontent/subject7_full.yml
+  - configs/foundation_models_10bins/diver/content_noncontent/subject8_full.yml
+  - configs/foundation_models_10bins/diver/content_noncontent/subject9_full.yml
+  pos_task:
+  - configs/foundation_models_10bins/diver/pos/supersubject.yml
+  - configs/foundation_models_10bins/diver/pos/subject1_full.yml
+  - configs/foundation_models_10bins/diver/pos/subject2_full.yml
+  - configs/foundation_models_10bins/diver/pos/subject3_full.yml
+  - configs/foundation_models_10bins/diver/pos/subject4_full.yml
+  - configs/foundation_models_10bins/diver/pos/subject5_full.yml
+  - configs/foundation_models_10bins/diver/pos/subject6_full.yml
+  - configs/foundation_models_10bins/diver/pos/subject7_full.yml
+  - configs/foundation_models_10bins/diver/pos/subject8_full.yml
+  - configs/foundation_models_10bins/diver/pos/subject9_full.yml
+  iu_boundary_task:
+  - configs/foundation_models_10bins/diver/iu_boundary/supersubject.yml
+  - configs/foundation_models_10bins/diver/iu_boundary/subject1_full.yml
+  - configs/foundation_models_10bins/diver/iu_boundary/subject2_full.yml
+  - configs/foundation_models_10bins/diver/iu_boundary/subject3_full.yml
+  - configs/foundation_models_10bins/diver/iu_boundary/subject4_full.yml
+  - configs/foundation_models_10bins/diver/iu_boundary/subject5_full.yml
+  - configs/foundation_models_10bins/diver/iu_boundary/subject6_full.yml
+  - configs/foundation_models_10bins/diver/iu_boundary/subject7_full.yml
+  - configs/foundation_models_10bins/diver/iu_boundary/subject8_full.yml
+  - configs/foundation_models_10bins/diver/iu_boundary/subject9_full.yml
+  volume_level_decoding_task:
+  - configs/foundation_models_10bins/diver/volume_level/supersubject.yml
+  - configs/foundation_models_10bins/diver/volume_level/subject1_full.yml
+  - configs/foundation_models_10bins/diver/volume_level/subject2_full.yml
+  - configs/foundation_models_10bins/diver/volume_level/subject3_full.yml
+  - configs/foundation_models_10bins/diver/volume_level/subject4_full.yml
+  - configs/foundation_models_10bins/diver/volume_level/subject5_full.yml
+  - configs/foundation_models_10bins/diver/volume_level/subject6_full.yml
+  - configs/foundation_models_10bins/diver/volume_level/subject7_full.yml
+  - configs/foundation_models_10bins/diver/volume_level/subject8_full.yml
+  - configs/foundation_models_10bins/diver/volume_level/subject9_full.yml
+controls/foundation_random_init/brainbert:
+  pos_task:
+  - configs/controls/foundation_random_init/brainbert_pos_supersubject.yml
+  - configs/controls/foundation_random_init/brainbert_pos_subject1_full.yml
+  - configs/controls/foundation_random_init/brainbert_pos_subject2_full.yml
+  - configs/controls/foundation_random_init/brainbert_pos_subject3_full.yml
+  - configs/controls/foundation_random_init/brainbert_pos_subject4_full.yml
+  - configs/controls/foundation_random_init/brainbert_pos_subject5_full.yml
+  - configs/controls/foundation_random_init/brainbert_pos_subject6_full.yml
+  - configs/controls/foundation_random_init/brainbert_pos_subject7_full.yml
+  - configs/controls/foundation_random_init/brainbert_pos_subject8_full.yml
+  - configs/controls/foundation_random_init/brainbert_pos_subject9_full.yml
+  sentence_onset_task:
+  - configs/controls/foundation_random_init/brainbert_sentence_onset_supersubject.yml
+  - configs/controls/foundation_random_init/brainbert_sentence_onset_subject1_full.yml
+  - configs/controls/foundation_random_init/brainbert_sentence_onset_subject2_full.yml
+  - configs/controls/foundation_random_init/brainbert_sentence_onset_subject3_full.yml
+  - configs/controls/foundation_random_init/brainbert_sentence_onset_subject4_full.yml
+  - configs/controls/foundation_random_init/brainbert_sentence_onset_subject5_full.yml
+  - configs/controls/foundation_random_init/brainbert_sentence_onset_subject6_full.yml
+  - configs/controls/foundation_random_init/brainbert_sentence_onset_subject7_full.yml
+  - configs/controls/foundation_random_init/brainbert_sentence_onset_subject8_full.yml
+  - configs/controls/foundation_random_init/brainbert_sentence_onset_subject9_full.yml
+  volume_level_decoding_task:
+  - configs/controls/foundation_random_init/brainbert_volume_level_supersubject.yml
+  - configs/controls/foundation_random_init/brainbert_volume_level_subject1_full.yml
+  - configs/controls/foundation_random_init/brainbert_volume_level_subject2_full.yml
+  - configs/controls/foundation_random_init/brainbert_volume_level_subject3_full.yml
+  - configs/controls/foundation_random_init/brainbert_volume_level_subject4_full.yml
+  - configs/controls/foundation_random_init/brainbert_volume_level_subject5_full.yml
+  - configs/controls/foundation_random_init/brainbert_volume_level_subject6_full.yml
+  - configs/controls/foundation_random_init/brainbert_volume_level_subject7_full.yml
+  - configs/controls/foundation_random_init/brainbert_volume_level_subject8_full.yml
+  - configs/controls/foundation_random_init/brainbert_volume_level_subject9_full.yml
+  iu_boundary_task:
+  - configs/controls/foundation_random_init/brainbert_iu_boundary_supersubject.yml
+  - configs/controls/foundation_random_init/brainbert_iu_boundary_subject1_full.yml
+  - configs/controls/foundation_random_init/brainbert_iu_boundary_subject2_full.yml
+  - configs/controls/foundation_random_init/brainbert_iu_boundary_subject3_full.yml
+  - configs/controls/foundation_random_init/brainbert_iu_boundary_subject4_full.yml
+  - configs/controls/foundation_random_init/brainbert_iu_boundary_subject5_full.yml
+  - configs/controls/foundation_random_init/brainbert_iu_boundary_subject6_full.yml
+  - configs/controls/foundation_random_init/brainbert_iu_boundary_subject7_full.yml
+  - configs/controls/foundation_random_init/brainbert_iu_boundary_subject8_full.yml
+  - configs/controls/foundation_random_init/brainbert_iu_boundary_subject9_full.yml
+  word_embedding_decoding_task:
+  - configs/controls/foundation_random_init/brainbert_word_embedding_supersubject.yml
+  - configs/controls/foundation_random_init/brainbert_word_embedding_subject1_full.yml
+  - configs/controls/foundation_random_init/brainbert_word_embedding_subject2_full.yml
+  - configs/controls/foundation_random_init/brainbert_word_embedding_subject3_full.yml
+  - configs/controls/foundation_random_init/brainbert_word_embedding_subject4_full.yml
+  - configs/controls/foundation_random_init/brainbert_word_embedding_subject5_full.yml
+  - configs/controls/foundation_random_init/brainbert_word_embedding_subject6_full.yml
+  - configs/controls/foundation_random_init/brainbert_word_embedding_subject7_full.yml
+  - configs/controls/foundation_random_init/brainbert_word_embedding_subject8_full.yml
+  - configs/controls/foundation_random_init/brainbert_word_embedding_subject9_full.yml
+  gpt_surprise_task:
+  - configs/controls/foundation_random_init/brainbert_gpt_surprise_supersubject.yml
+  - configs/controls/foundation_random_init/brainbert_gpt_surprise_subject1_full.yml
+  - configs/controls/foundation_random_init/brainbert_gpt_surprise_subject2_full.yml
+  - configs/controls/foundation_random_init/brainbert_gpt_surprise_subject3_full.yml
+  - configs/controls/foundation_random_init/brainbert_gpt_surprise_subject4_full.yml
+  - configs/controls/foundation_random_init/brainbert_gpt_surprise_subject5_full.yml
+  - configs/controls/foundation_random_init/brainbert_gpt_surprise_subject6_full.yml
+  - configs/controls/foundation_random_init/brainbert_gpt_surprise_subject7_full.yml
+  - configs/controls/foundation_random_init/brainbert_gpt_surprise_subject8_full.yml
+  - configs/controls/foundation_random_init/brainbert_gpt_surprise_subject9_full.yml
+  content_noncontent_task:
+  - configs/controls/foundation_random_init/brainbert_content_noncontent_supersubject.yml
+  - configs/controls/foundation_random_init/brainbert_content_noncontent_subject1_full.yml
+  - configs/controls/foundation_random_init/brainbert_content_noncontent_subject2_full.yml
+  - configs/controls/foundation_random_init/brainbert_content_noncontent_subject3_full.yml
+  - configs/controls/foundation_random_init/brainbert_content_noncontent_subject4_full.yml
+  - configs/controls/foundation_random_init/brainbert_content_noncontent_subject5_full.yml
+  - configs/controls/foundation_random_init/brainbert_content_noncontent_subject6_full.yml
+  - configs/controls/foundation_random_init/brainbert_content_noncontent_subject7_full.yml
+  - configs/controls/foundation_random_init/brainbert_content_noncontent_subject8_full.yml
+  - configs/controls/foundation_random_init/brainbert_content_noncontent_subject9_full.yml
+  whisper_embedding_decoding_task:
+  - configs/controls/foundation_random_init/brainbert_whisper_embedding_supersubject.yml
+  - configs/controls/foundation_random_init/brainbert_whisper_embedding_subject1_full.yml
+  - configs/controls/foundation_random_init/brainbert_whisper_embedding_subject2_full.yml
+  - configs/controls/foundation_random_init/brainbert_whisper_embedding_subject3_full.yml
+  - configs/controls/foundation_random_init/brainbert_whisper_embedding_subject4_full.yml
+  - configs/controls/foundation_random_init/brainbert_whisper_embedding_subject5_full.yml
+  - configs/controls/foundation_random_init/brainbert_whisper_embedding_subject6_full.yml
+  - configs/controls/foundation_random_init/brainbert_whisper_embedding_subject7_full.yml
+  - configs/controls/foundation_random_init/brainbert_whisper_embedding_subject8_full.yml
+  - configs/controls/foundation_random_init/brainbert_whisper_embedding_subject9_full.yml
+controls/foundation_random_init/diver:
+  gpt_surprise_task:
+  - configs/controls/foundation_random_init/diver_gpt_surprise_supersubject.yml
+  - configs/controls/foundation_random_init/diver_gpt_surprise_subject1_full.yml
+  - configs/controls/foundation_random_init/diver_gpt_surprise_subject2_full.yml
+  - configs/controls/foundation_random_init/diver_gpt_surprise_subject3_full.yml
+  - configs/controls/foundation_random_init/diver_gpt_surprise_subject4_full.yml
+  - configs/controls/foundation_random_init/diver_gpt_surprise_subject5_full.yml
+  - configs/controls/foundation_random_init/diver_gpt_surprise_subject6_full.yml
+  - configs/controls/foundation_random_init/diver_gpt_surprise_subject7_full.yml
+  - configs/controls/foundation_random_init/diver_gpt_surprise_subject8_full.yml
+  - configs/controls/foundation_random_init/diver_gpt_surprise_subject9_full.yml
+  iu_boundary_task:
+  - configs/controls/foundation_random_init/diver_iu_boundary_supersubject.yml
+  - configs/controls/foundation_random_init/diver_iu_boundary_subject1_full.yml
+  - configs/controls/foundation_random_init/diver_iu_boundary_subject2_full.yml
+  - configs/controls/foundation_random_init/diver_iu_boundary_subject3_full.yml
+  - configs/controls/foundation_random_init/diver_iu_boundary_subject4_full.yml
+  - configs/controls/foundation_random_init/diver_iu_boundary_subject5_full.yml
+  - configs/controls/foundation_random_init/diver_iu_boundary_subject6_full.yml
+  - configs/controls/foundation_random_init/diver_iu_boundary_subject7_full.yml
+  - configs/controls/foundation_random_init/diver_iu_boundary_subject8_full.yml
+  - configs/controls/foundation_random_init/diver_iu_boundary_subject9_full.yml
+  whisper_embedding_decoding_task:
+  - configs/controls/foundation_random_init/diver_whisper_embedding_supersubject.yml
+  - configs/controls/foundation_random_init/diver_whisper_embedding_subject1_full.yml
+  - configs/controls/foundation_random_init/diver_whisper_embedding_subject2_full.yml
+  - configs/controls/foundation_random_init/diver_whisper_embedding_subject3_full.yml
+  - configs/controls/foundation_random_init/diver_whisper_embedding_subject4_full.yml
+  - configs/controls/foundation_random_init/diver_whisper_embedding_subject5_full.yml
+  - configs/controls/foundation_random_init/diver_whisper_embedding_subject6_full.yml
+  - configs/controls/foundation_random_init/diver_whisper_embedding_subject7_full.yml
+  - configs/controls/foundation_random_init/diver_whisper_embedding_subject8_full.yml
+  - configs/controls/foundation_random_init/diver_whisper_embedding_subject9_full.yml
+  content_noncontent_task:
+  - configs/controls/foundation_random_init/diver_content_noncontent_supersubject.yml
+  - configs/controls/foundation_random_init/diver_content_noncontent_subject1_full.yml
+  - configs/controls/foundation_random_init/diver_content_noncontent_subject2_full.yml
+  - configs/controls/foundation_random_init/diver_content_noncontent_subject3_full.yml
+  - configs/controls/foundation_random_init/diver_content_noncontent_subject4_full.yml
+  - configs/controls/foundation_random_init/diver_content_noncontent_subject5_full.yml
+  - configs/controls/foundation_random_init/diver_content_noncontent_subject6_full.yml
+  - configs/controls/foundation_random_init/diver_content_noncontent_subject7_full.yml
+  - configs/controls/foundation_random_init/diver_content_noncontent_subject8_full.yml
+  - configs/controls/foundation_random_init/diver_content_noncontent_subject9_full.yml
+  volume_level_decoding_task:
+  - configs/controls/foundation_random_init/diver_volume_level_supersubject.yml
+  - configs/controls/foundation_random_init/diver_volume_level_subject1_full.yml
+  - configs/controls/foundation_random_init/diver_volume_level_subject2_full.yml
+  - configs/controls/foundation_random_init/diver_volume_level_subject3_full.yml
+  - configs/controls/foundation_random_init/diver_volume_level_subject4_full.yml
+  - configs/controls/foundation_random_init/diver_volume_level_subject5_full.yml
+  - configs/controls/foundation_random_init/diver_volume_level_subject6_full.yml
+  - configs/controls/foundation_random_init/diver_volume_level_subject7_full.yml
+  - configs/controls/foundation_random_init/diver_volume_level_subject8_full.yml
+  - configs/controls/foundation_random_init/diver_volume_level_subject9_full.yml
+  word_embedding_decoding_task:
+  - configs/controls/foundation_random_init/diver_word_embedding_supersubject.yml
+  - configs/controls/foundation_random_init/diver_word_embedding_subject1_full.yml
+  - configs/controls/foundation_random_init/diver_word_embedding_subject2_full.yml
+  - configs/controls/foundation_random_init/diver_word_embedding_subject3_full.yml
+  - configs/controls/foundation_random_init/diver_word_embedding_subject4_full.yml
+  - configs/controls/foundation_random_init/diver_word_embedding_subject5_full.yml
+  - configs/controls/foundation_random_init/diver_word_embedding_subject6_full.yml
+  - configs/controls/foundation_random_init/diver_word_embedding_subject7_full.yml
+  - configs/controls/foundation_random_init/diver_word_embedding_subject8_full.yml
+  - configs/controls/foundation_random_init/diver_word_embedding_subject9_full.yml
+  pos_task:
+  - configs/controls/foundation_random_init/diver_pos_supersubject.yml
+  - configs/controls/foundation_random_init/diver_pos_subject1_full.yml
+  - configs/controls/foundation_random_init/diver_pos_subject2_full.yml
+  - configs/controls/foundation_random_init/diver_pos_subject3_full.yml
+  - configs/controls/foundation_random_init/diver_pos_subject4_full.yml
+  - configs/controls/foundation_random_init/diver_pos_subject5_full.yml
+  - configs/controls/foundation_random_init/diver_pos_subject6_full.yml
+  - configs/controls/foundation_random_init/diver_pos_subject7_full.yml
+  - configs/controls/foundation_random_init/diver_pos_subject8_full.yml
+  - configs/controls/foundation_random_init/diver_pos_subject9_full.yml
+  sentence_onset_task:
+  - configs/controls/foundation_random_init/diver_sentence_onset_supersubject.yml
+  - configs/controls/foundation_random_init/diver_sentence_onset_subject1_full.yml
+  - configs/controls/foundation_random_init/diver_sentence_onset_subject2_full.yml
+  - configs/controls/foundation_random_init/diver_sentence_onset_subject3_full.yml
+  - configs/controls/foundation_random_init/diver_sentence_onset_subject4_full.yml
+  - configs/controls/foundation_random_init/diver_sentence_onset_subject5_full.yml
+  - configs/controls/foundation_random_init/diver_sentence_onset_subject6_full.yml
+  - configs/controls/foundation_random_init/diver_sentence_onset_subject7_full.yml
+  - configs/controls/foundation_random_init/diver_sentence_onset_subject8_full.yml
+  - configs/controls/foundation_random_init/diver_sentence_onset_subject9_full.yml
+controls/foundation_random_init/popt:
+  gpt_surprise_task:
+  - configs/controls/foundation_random_init/popt_gpt_surprise_supersubject.yml
+  - configs/controls/foundation_random_init/popt_gpt_surprise_subject1_full.yml
+  - configs/controls/foundation_random_init/popt_gpt_surprise_subject2_full.yml
+  - configs/controls/foundation_random_init/popt_gpt_surprise_subject3_full.yml
+  - configs/controls/foundation_random_init/popt_gpt_surprise_subject4_full.yml
+  - configs/controls/foundation_random_init/popt_gpt_surprise_subject5_full.yml
+  - configs/controls/foundation_random_init/popt_gpt_surprise_subject6_full.yml
+  - configs/controls/foundation_random_init/popt_gpt_surprise_subject7_full.yml
+  - configs/controls/foundation_random_init/popt_gpt_surprise_subject8_full.yml
+  - configs/controls/foundation_random_init/popt_gpt_surprise_subject9_full.yml
+  pos_task:
+  - configs/controls/foundation_random_init/popt_pos_supersubject.yml
+  - configs/controls/foundation_random_init/popt_pos_subject1_full.yml
+  - configs/controls/foundation_random_init/popt_pos_subject2_full.yml
+  - configs/controls/foundation_random_init/popt_pos_subject3_full.yml
+  - configs/controls/foundation_random_init/popt_pos_subject4_full.yml
+  - configs/controls/foundation_random_init/popt_pos_subject5_full.yml
+  - configs/controls/foundation_random_init/popt_pos_subject6_full.yml
+  - configs/controls/foundation_random_init/popt_pos_subject7_full.yml
+  - configs/controls/foundation_random_init/popt_pos_subject8_full.yml
+  - configs/controls/foundation_random_init/popt_pos_subject9_full.yml
+  content_noncontent_task:
+  - configs/controls/foundation_random_init/popt_content_noncontent_supersubject.yml
+  - configs/controls/foundation_random_init/popt_content_noncontent_subject1_full.yml
+  - configs/controls/foundation_random_init/popt_content_noncontent_subject2_full.yml
+  - configs/controls/foundation_random_init/popt_content_noncontent_subject3_full.yml
+  - configs/controls/foundation_random_init/popt_content_noncontent_subject4_full.yml
+  - configs/controls/foundation_random_init/popt_content_noncontent_subject5_full.yml
+  - configs/controls/foundation_random_init/popt_content_noncontent_subject6_full.yml
+  - configs/controls/foundation_random_init/popt_content_noncontent_subject7_full.yml
+  - configs/controls/foundation_random_init/popt_content_noncontent_subject8_full.yml
+  - configs/controls/foundation_random_init/popt_content_noncontent_subject9_full.yml
+  iu_boundary_task:
+  - configs/controls/foundation_random_init/popt_iu_boundary_supersubject.yml
+  - configs/controls/foundation_random_init/popt_iu_boundary_subject1_full.yml
+  - configs/controls/foundation_random_init/popt_iu_boundary_subject2_full.yml
+  - configs/controls/foundation_random_init/popt_iu_boundary_subject3_full.yml
+  - configs/controls/foundation_random_init/popt_iu_boundary_subject4_full.yml
+  - configs/controls/foundation_random_init/popt_iu_boundary_subject5_full.yml
+  - configs/controls/foundation_random_init/popt_iu_boundary_subject6_full.yml
+  - configs/controls/foundation_random_init/popt_iu_boundary_subject7_full.yml
+  - configs/controls/foundation_random_init/popt_iu_boundary_subject8_full.yml
+  - configs/controls/foundation_random_init/popt_iu_boundary_subject9_full.yml
+  word_embedding_decoding_task:
+  - configs/controls/foundation_random_init/popt_word_embedding_supersubject.yml
+  - configs/controls/foundation_random_init/popt_word_embedding_subject1_full.yml
+  - configs/controls/foundation_random_init/popt_word_embedding_subject2_full.yml
+  - configs/controls/foundation_random_init/popt_word_embedding_subject3_full.yml
+  - configs/controls/foundation_random_init/popt_word_embedding_subject4_full.yml
+  - configs/controls/foundation_random_init/popt_word_embedding_subject5_full.yml
+  - configs/controls/foundation_random_init/popt_word_embedding_subject6_full.yml
+  - configs/controls/foundation_random_init/popt_word_embedding_subject7_full.yml
+  - configs/controls/foundation_random_init/popt_word_embedding_subject8_full.yml
+  - configs/controls/foundation_random_init/popt_word_embedding_subject9_full.yml
+  whisper_embedding_decoding_task:
+  - configs/controls/foundation_random_init/popt_whisper_embedding_supersubject.yml
+  - configs/controls/foundation_random_init/popt_whisper_embedding_subject1_full.yml
+  - configs/controls/foundation_random_init/popt_whisper_embedding_subject2_full.yml
+  - configs/controls/foundation_random_init/popt_whisper_embedding_subject3_full.yml
+  - configs/controls/foundation_random_init/popt_whisper_embedding_subject4_full.yml
+  - configs/controls/foundation_random_init/popt_whisper_embedding_subject5_full.yml
+  - configs/controls/foundation_random_init/popt_whisper_embedding_subject6_full.yml
+  - configs/controls/foundation_random_init/popt_whisper_embedding_subject7_full.yml
+  - configs/controls/foundation_random_init/popt_whisper_embedding_subject8_full.yml
+  - configs/controls/foundation_random_init/popt_whisper_embedding_subject9_full.yml
+  sentence_onset_task:
+  - configs/controls/foundation_random_init/popt_sentence_onset_supersubject.yml
+  - configs/controls/foundation_random_init/popt_sentence_onset_subject1_full.yml
+  - configs/controls/foundation_random_init/popt_sentence_onset_subject2_full.yml
+  - configs/controls/foundation_random_init/popt_sentence_onset_subject3_full.yml
+  - configs/controls/foundation_random_init/popt_sentence_onset_subject4_full.yml
+  - configs/controls/foundation_random_init/popt_sentence_onset_subject5_full.yml
+  - configs/controls/foundation_random_init/popt_sentence_onset_subject6_full.yml
+  - configs/controls/foundation_random_init/popt_sentence_onset_subject7_full.yml
+  - configs/controls/foundation_random_init/popt_sentence_onset_subject8_full.yml
+  - configs/controls/foundation_random_init/popt_sentence_onset_subject9_full.yml
+  volume_level_decoding_task:
+  - configs/controls/foundation_random_init/popt_volume_level_supersubject.yml
+  - configs/controls/foundation_random_init/popt_volume_level_subject1_full.yml
+  - configs/controls/foundation_random_init/popt_volume_level_subject2_full.yml
+  - configs/controls/foundation_random_init/popt_volume_level_subject3_full.yml
+  - configs/controls/foundation_random_init/popt_volume_level_subject4_full.yml
+  - configs/controls/foundation_random_init/popt_volume_level_subject5_full.yml
+  - configs/controls/foundation_random_init/popt_volume_level_subject6_full.yml
+  - configs/controls/foundation_random_init/popt_volume_level_subject7_full.yml
+  - configs/controls/foundation_random_init/popt_volume_level_subject8_full.yml
+  - configs/controls/foundation_random_init/popt_volume_level_subject9_full.yml

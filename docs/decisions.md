@@ -36,7 +36,9 @@ Nested foundation specs used by `foundation_feature_cache` are feature-extractio
 
 Frozen foundation features are averaged over the time axis of each window before caching: BrainBERT and DIVER configs set `temporal_patches_to_keep: 1`, and PopT reduces time inside its encoder. Giving every probe one whole-window summary makes the comparison about the representations rather than how much within-window timing each probe can use, and keeps features at electrodes × model width. Model widths are intentionally not equalized. DIVER's pooling applies only with `feature_cache: true`, because its end-to-end finetune head is sized for the unpooled patch sequence.
 
-BrainBERT and DIVER also have a three-bin variant in `configs/foundation_models_3bins/`, which measures how much within-window timing adds to each model's single-summary result. It lives outside `configs/foundation_models/` so null controls are generated only for the canonical one-bin configs. PopT reduces time inside its encoder, so it has no binned variant.
+BrainBERT and DIVER also have three-bin variants in `configs/foundation_models_3bins/`, and DIVER has a ten-bin variant in `configs/foundation_models_10bins/`, which measure how much within-window timing adds to each model's single-summary result (ten bins is DIVER's full 1 s patch sequence). BrainBERT has no ten-bin variant: its supersubject features would be ~1.4M columns and its volume-level jobs would not fit the scheduler's time limit. They live outside `configs/foundation_models/` so null controls are generated only for the canonical one-bin configs. PopT reduces time inside its encoder, so it has no binned variant.
+
+DIVER supersubject features are extracted per subject (`foundation_feature_cache` `mode: per_subject_feature_concat`) and concatenated. DIVER attends across channels, so encoding all subjects together lets electrodes from different brains attend to each other; this mixed-subject mode scored well below per-subject encoding (e.g. volume level and Whisper embedding) while per-subject runs were unaffected.
 
 The vendored DIVER-1 attention (`models/diver/DIVER-1/models/original_moirai_encoder.py`) applies attention dropout only in training mode, so frozen, eval-mode feature extraction is deterministic.
 
@@ -59,6 +61,8 @@ Each task uses one early stopping (or, for the exact probe, penalty selection) m
 Both modes produce one lag-data object with the same interface (`InMemoryLagData` or `PreprocessedChunkStore`: `targets`, `data_df`, `get_loader`, `cleanup`), and a single `train_decoding_model` consumes either. Only `prepare_lag` decides which to build, so training code is written once and cannot drift between the two modes. In-memory loaders shuffle with PyTorch's global random state and chunked loaders with an explicit per-fold seed, keeping each mode's batch order reproducible.
 
 The chunk files are temporary run artifacts, not persistent caches. They are deleted in a `finally` block after each lag so failures do not leave normal runs pinned to stale preprocessing output. Preprocessors that need whole-lag statistics should keep this mode disabled because each chunk is preprocessed independently.
+
+Slurm time limits are set per job rather than one 15 h limit for everything, because most jobs finish in under an hour and shorter requests are scheduled sooner. `job_time_limits.yaml` stores the worst observed hours per lag for each condition (pooling subjects 1-9), so lag-split and partial-subject submissions get proportionally shorter limits; a 1.5x margin covers node variance, and configs without measurements borrow a measured condition through `aliases` or fall back to `default_hours`. `adjustments` scale rates whose measurements are stale; DIVER supersubject runs get 3x because they were measured in `normal` mode and `per_subject_feature_concat` historically ran much longer.
 
 Chunk files are written through temporary filenames and atomically moved into place only after a successful write, so partial `.npz` files from quota or I/O failures are tracked and removed. Cluster submissions through `submit.sh` override the chunk cache to a job-local temporary directory and install a shell cleanup trap, reducing shared scratch pressure when Slurm terminates a job before Python cleanup can finish.
 
@@ -90,9 +94,12 @@ preprocessed neural features.
 
 Foundation null-control configs are generated from the canonical BrainBERT,
 DIVER, and PopT templates for both super-subject and individual-subject runs.
-Random-init controls use 10 repetitions per lag; shuffled-target controls use
-100. Cluster submission splits -500, 0, and 500 ms into separate jobs because a
-repeated-null job intentionally resolves to exactly one lag.
+Random-init controls keep their template's lag sweep with one repetition, so they
+line up with the trained results and run through `training_matrix.yaml` like any
+other config (LLM pretraining and multiclass surprise are left out).
+Shuffled-target controls use 100 repetitions; cluster submission splits -500, 0,
+and 500 ms into separate jobs because a repeated-null job intentionally resolves
+to exactly one lag.
 
 ## Prediction-Artifact Significance Tests
 
