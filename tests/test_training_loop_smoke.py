@@ -25,7 +25,7 @@ import models.shared_decoders  # noqa: F401 - registers shared probe
 from utils import data_utils
 from utils import decoding_utils
 from utils.decoding_utils import run_training_over_lags
-from utils.dataset import RawNeuralDataset
+from utils.dataset import InMemoryLagData, RawNeuralDataset
 from utils.fold_utils import get_sequential_folds
 from utils.model_utils import build_model_from_spec
 
@@ -286,6 +286,76 @@ def test_cnn_artifact_matches_reloaded_best_checkpoints(tmp_path):
             )
             np.testing.assert_allclose(
                 fold_group["prediction"][:],
+                expected_predictions,
+                rtol=1e-6,
+                atol=1e-7,
+            )
+
+
+def test_cnn_with_input_normalization_saves_reloadable_checkpoints(tmp_path):
+    output_dir = tmp_path / "cnn_results"
+    checkpoint_dir = tmp_path / "cnn_checkpoints"
+    task_df = _task_df()
+    raws = _fake_raws()
+    for raw in raws:
+        raw.apply_function(lambda x: x * 1e-6 + 2e-6, channel_wise=False)
+    model_spec = ModelSpec(
+        constructor_name="pitom_model",
+        params={
+            "input_channels": 4,
+            "output_dim": 1,
+            "conv_filters": 4,
+            "dropout": 0.0,
+            "output_activation": "linear",
+        },
+    )
+    params = _training_params()
+    params.epochs = 2
+    params.save_test_predictions = True
+    params.normalize_inputs = True
+    data_params = DataParams(window_width=0.02)
+
+    run_training_over_lags(
+        [0],
+        raws,
+        task_df,
+        preprocessing_fns=None,
+        model_spec=model_spec,
+        task_name="smoke_task",
+        training_params=params,
+        task_config=_task_config(data_params),
+        output_dir=str(output_dir),
+        checkpoint_dir=str(checkpoint_dir),
+        write_to_tensorboard=False,
+    )
+
+    neural, _, _, _ = RawNeuralDataset(
+        raws, task_df, data_params.window_width, include_sample_ids=True
+    ).get_data_for_lag(0)
+    folds = get_sequential_folds(neural, num_folds=params.n_folds)
+
+    with h5py.File(output_dir / "test_predictions.h5", "r") as artifact:
+        for fold, (train_indices, _, test_indices) in enumerate(folds, start=1):
+            model = decoding_utils.InputStandardizer(
+                build_model_from_spec(model_spec, lag=0, fold=fold),
+                torch.zeros(1, 4, 1),
+                torch.ones(1, 4, 1),
+            )
+            decoding_utils._load_checkpoint(
+                model, checkpoint_dir / "lag_0" / f"best_model_fold{fold}.pt"
+            )
+            train = neural[train_indices].double()
+            torch.testing.assert_close(
+                model.input_mean.ravel(),
+                train.mean(dim=(0, 2)).float(),
+                rtol=1e-4,
+                atol=1e-12,
+            )
+            model.eval()
+            with torch.no_grad():
+                expected_predictions = model(neural[test_indices]).numpy()
+            np.testing.assert_allclose(
+                artifact[f"lag_0/fold_{fold}"]["prediction"][:],
                 expected_predictions,
                 rtol=1e-6,
                 atol=1e-7,
@@ -604,3 +674,39 @@ def test_run_single_task_smoke_with_disk_cache_preprocessor(tmp_path, monkeypatc
     assert list(checkpoint_dir.glob("disk_cache_first_*/lag_0/best_model_fold1.pt"))
     assert list(checkpoint_dir.glob("disk_cache_second_*/lag_0/best_model_fold1.pt"))
     assert SMOKE_STATS["preprocessor_calls"] == 1
+
+
+def test_in_memory_and_chunked_lag_data_give_the_same_fold_loaders(tmp_path):
+    dataset = RawNeuralDataset(_fake_raws(), _task_df(), 0.004)
+    params = _training_params()
+    task_config = _task_config(DataParams(window_width=0.004))
+    in_memory = InMemoryLagData(*dataset.get_data_for_lag(0))
+    chunked = dataset.build_preprocessed_chunks(0, num_chunks=3, cache_dir=tmp_path)
+    try:
+        tr_idx, va_idx, te_idx = get_sequential_folds(
+            in_memory.neural_data, num_folds=params.n_folds
+        )[0]
+        split_indices = {"train": tr_idx, "val": va_idx, "test": te_idx}
+        target_splits = decoding_utils._normalize_fold_targets(
+            in_memory.targets, tr_idx, va_idx, te_idx, params
+        )
+
+        def rows(lag_data):
+            loaders = decoding_utils._build_fold_loaders(
+                lag_data, task_config, split_indices, target_splits, params, fold=1
+            )
+            out = {}
+            for phase, loader in loaders.items():
+                batches = list(loader)  # one pass: train order changes per pass
+                features = torch.cat([batch[0] for batch in batches])
+                targets = torch.cat([batch[2] for batch in batches])
+                order = torch.argsort(features.flatten(1)[:, 0])  # train is shuffled
+                out[phase] = (features[order], targets[order])
+            return out
+
+        expected, actual = rows(in_memory), rows(chunked)
+        for phase in split_indices:
+            torch.testing.assert_close(actual[phase][0], expected[phase][0])
+            torch.testing.assert_close(actual[phase][1], expected[phase][1])
+    finally:
+        chunked.cleanup()

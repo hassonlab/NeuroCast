@@ -105,7 +105,7 @@ python main.py --config configs/foundation_models/popt/word_embedding/supersubje
 
 Each foundation model currently follows the same task layout, including
 `word_embedding`, `whisper_embedding`, `llm_embedding_pretraining`,
-`llm_decoding`, `sentence_onset`, `gpt_surprise`,
+`sentence_onset`, `gpt_surprise`,
 `gpt_surprise_multiclass`, `content_noncontent`, `pos`, `iu_boundary`, and
 `volume_level`.
 
@@ -126,7 +126,6 @@ Edit the relevant configuration file in `configs/`:
 - `configs/baselines/<task_name>/<baseline_family>/` - Task-grouped baseline configs, including supersubject, per-subject, and per-region variants
 - `configs/examples/example_foundation_model/` - Example foundation-model configs
 - `configs/foundation_models/` - Production foundation-model configs
-- `configs/controls/llm_decoding/` - Control runs for LLM decoding
 - `configs/hpo/` - Hyperparameter search grids
 
 Model implementations can be found in the `models/` directory.

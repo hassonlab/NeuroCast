@@ -1,13 +1,8 @@
 config_setter_name: foundation_feature_cache
 model_spec:
-  constructor_name: mlp_probe_decoder
+  constructor_name: exact_linear_probe
   params:
-    dropout: 0.0
-    embedding_dim: 50
-    layer_sizes:
-    - 50
     output_dim: 50
-    use_layer_norm: true
   sub_models: {}
 task_config:
   data_params:
@@ -31,7 +26,7 @@ task_config:
         params:
           feature_cache: true
           model_dir: /scratch/gpfs/HASSON/lucy/PODCAST/podcast-benchmark/models/brainbert/pretrained_model
-          temporal_patches_to_keep: 3
+          temporal_patches_to_keep: 1
         per_subject_feature_concat: false
         sub_models: {}
         random_init: true
@@ -52,13 +47,13 @@ training_params:
   early_stopping_metric: cosine_sim
   early_stopping_patience: 10
   epochs: 100
-  lag_step_size: 500
+  lag_step_size: 100
   learning_rate: 1.0e-05
   loss_weights:
   - 1.0
   losses:
   - mse
-  max_lag: 1000
+  max_lag: 1100
   metrics:
   - mse
   - corr
@@ -67,7 +62,7 @@ training_params:
   - nll_embedding
   - pairwise_accuracy
   - similarity_entropy
-  min_lag: -500
+  min_lag: -1000
   n_folds: 5
   smaller_is_better: false
   tensorboard_logging: false

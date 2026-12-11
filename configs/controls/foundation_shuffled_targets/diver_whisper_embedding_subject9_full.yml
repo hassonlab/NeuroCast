@@ -1,13 +1,8 @@
 config_setter_name: foundation_feature_cache
 model_spec:
-  constructor_name: mlp_probe_decoder
+  constructor_name: exact_linear_probe
   params:
-    dropout: 0.0
-    embedding_dim: 50
-    layer_sizes:
-    - 50
     output_dim: 50
-    use_layer_norm: true
   sub_models: {}
 task_config:
   data_params:
@@ -35,6 +30,7 @@ task_config:
           mup_weights: true
           patch_sampling_rate: 500
           patch_size: 50
+          temporal_patches_to_keep: 1
         per_subject_feature_concat: false
         sub_models: {}
       mode: normal

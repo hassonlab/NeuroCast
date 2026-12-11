@@ -14,8 +14,16 @@ import pandas as pd
 from pathlib import Path
 from unittest.mock import Mock
 
-from core.config import ExperimentConfig, MultiTaskConfig, TaskConfig, DataParams, dict_to_config
+from core.config import (
+    ExperimentConfig,
+    MultiTaskConfig,
+    TaskConfig,
+    DataParams,
+    TrainingParams,
+    dict_to_config,
+)
 from core.registry import task_registry
+from utils.decoding_utils import validate_early_stopping_config
 from utils.module_loader_utils import import_all_from_package
 
 import_all_from_package("tasks", recursive=True)  # Populate task registry
@@ -156,6 +164,43 @@ class TestTrainingMatrixConfigs:
         assert (
             len(failed_conversions) == 0
         ), f"Failed config conversions: {failed_conversions}"
+
+    def test_early_stopping_metric_is_computed(self, training_matrix, configs_dir):
+        """The early stopping metric must be a configured loss or metric."""
+        invalid = []
+        for model_name, task_name, config_path in get_all_config_paths(
+            training_matrix, configs_dir
+        ):
+            with open(config_path, "r") as f:
+                config_dict = yaml.safe_load(f)
+            task_dicts = config_dict.get("tasks", [config_dict])
+            shared = (config_dict.get("shared_params") or {}).get(
+                "training_params", {}
+            )
+            for task_dict in task_dicts:
+                params = {**(task_dict.get("training_params") or {}), **shared}
+                try:
+                    validate_early_stopping_config(
+                        dict_to_config(params, TrainingParams)
+                    )
+                except ValueError as e:
+                    invalid.append((str(config_path), str(e)))
+
+        assert not invalid, f"Invalid early stopping configs: {invalid}"
+
+    def test_trial_names_are_unique(self, training_matrix, configs_dir):
+        """Configs that share a trial name can share output and checkpoint dirs."""
+        by_name = {}
+        for _, _, config_path in get_all_config_paths(training_matrix, configs_dir):
+            with open(config_path, "r") as f:
+                config_dict = yaml.safe_load(f)
+            for task_dict in config_dict.get("tasks", [config_dict]):
+                by_name.setdefault(task_dict.get("trial_name"), []).append(
+                    str(config_path)
+                )
+
+        duplicates = {k: v for k, v in by_name.items() if len(v) > 1}
+        assert not duplicates, f"Duplicate trial names: {duplicates}"
 
     @staticmethod
     def _validate_task_config_dict(task_config_dict):

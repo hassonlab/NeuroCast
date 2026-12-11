@@ -1,13 +1,8 @@
 config_setter_name: foundation_feature_cache
 model_spec:
-  constructor_name: mlp_probe_decoder
+  constructor_name: exact_linear_probe
   params:
-    dropout: 0.0
-    embedding_dim: 768
-    layer_sizes:
-    - 768
     output_dim: 768
-    use_layer_norm: true
   sub_models: {}
 task_config:
   data_params:
@@ -31,7 +26,7 @@ task_config:
         params:
           feature_cache: true
           model_dir: /scratch/gpfs/HASSON/lucy/PODCAST/podcast-benchmark/models/brainbert/pretrained_model
-          temporal_patches_to_keep: 3
+          temporal_patches_to_keep: 1
         per_subject_feature_concat: false
         sub_models: {}
       mode: normal

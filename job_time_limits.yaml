@@ -1,0 +1,603 @@
+# Slurm time limits per job, used by `make train-config`/`train-all` and the
+# foundation control submitters. See scripts/job_time_limit.py.
+#
+# `measured` is regenerated from logs; edit settings, `aliases` and
+# `adjustments` by hand (drop an adjustment once its configs have been refitted):
+#   python scripts/job_time_limit.py --fit-logs logs --since YYYYMMDD
+margin: 1.5
+round_minutes: 15
+min_hours: 0.5
+max_hours: 15
+default_hours: 15
+aliases:
+- pattern: ^configs/foundation_models_10bins/diver/
+  replace: configs/foundation_models_3bins/diver/
+  factor: 1.25
+- pattern: ^configs/controls/foundation_random_init/(brainbert|diver|popt)_(.+)_(supersubject|subject[1-9]_full)\.yml$
+  replace: configs/foundation_models/\1/\2/\3.yml
+  factor: 1.0
+adjustments:
+- pattern: (^configs/foundation_models(_3bins|_10bins)?/diver/.+/supersubject\.yml$|^configs/controls/foundation_[a-z_]+/diver_.+_supersubject\.yml$)
+  factor: 3.0
+  reason: DIVER supersubject per_subject_feature_concat; measured in normal mode
+measured:
+  configs/baselines/content_noncontent_task/neural_conv_decoder/per_region.yml:
+    hours_per_lag: 0.154
+    jobs: 1
+    max_job_hours: 3.22
+  configs/baselines/content_noncontent_task/neural_conv_decoder/per_subject.yml:
+    hours_per_lag: 0.137
+    jobs: 1
+    max_job_hours: 2.86
+  configs/baselines/content_noncontent_task/neural_conv_decoder/supersubject.yml:
+    hours_per_lag: 0.02
+    jobs: 1
+    max_job_hours: 0.4
+  configs/baselines/content_noncontent_task/ridge_logistic_regression/per_region.yml:
+    hours_per_lag: 0.004
+    jobs: 1
+    max_job_hours: 0.08
+  configs/baselines/content_noncontent_task/ridge_logistic_regression/per_subject.yml:
+    hours_per_lag: 0.005
+    jobs: 1
+    max_job_hours: 0.1
+  configs/baselines/content_noncontent_task/ridge_logistic_regression/supersubject.yml:
+    hours_per_lag: 0.001
+    jobs: 1
+    max_job_hours: 0.02
+  configs/baselines/gpt_surprise_multiclass_task/neural_conv_decoder/per_region.yml:
+    hours_per_lag: 0.383
+    jobs: 1
+    max_job_hours: 8.04
+  configs/baselines/gpt_surprise_multiclass_task/neural_conv_decoder/per_subject.yml:
+    hours_per_lag: 0.322
+    jobs: 2
+    max_job_hours: 6.76
+  configs/baselines/gpt_surprise_multiclass_task/neural_conv_decoder/supersubject.yml:
+    hours_per_lag: 0.038
+    jobs: 2
+    max_job_hours: 0.78
+  configs/baselines/gpt_surprise_multiclass_task/ridge_logistic_regression/per_region.yml:
+    hours_per_lag: 0.007
+    jobs: 1
+    max_job_hours: 0.14
+  configs/baselines/gpt_surprise_multiclass_task/ridge_logistic_regression/per_subject.yml:
+    hours_per_lag: 0.011
+    jobs: 1
+    max_job_hours: 0.21
+  configs/baselines/gpt_surprise_multiclass_task/ridge_logistic_regression/supersubject.yml:
+    hours_per_lag: 0.002
+    jobs: 1
+    max_job_hours: 0.03
+  configs/baselines/gpt_surprise_task/neural_conv_decoder/per_region.yml:
+    hours_per_lag: 0.332
+    jobs: 2
+    max_job_hours: 6.97
+  configs/baselines/gpt_surprise_task/neural_conv_decoder/per_subject.yml:
+    hours_per_lag: 0.301
+    jobs: 2
+    max_job_hours: 6.31
+  configs/baselines/gpt_surprise_task/neural_conv_decoder/supersubject.yml:
+    hours_per_lag: 0.035
+    jobs: 2
+    max_job_hours: 0.73
+  configs/baselines/gpt_surprise_task/ridge_regression/per_region.yml:
+    hours_per_lag: 0.003
+    jobs: 1
+    max_job_hours: 0.06
+  configs/baselines/gpt_surprise_task/ridge_regression/per_subject.yml:
+    hours_per_lag: 0.003
+    jobs: 1
+    max_job_hours: 0.05
+  configs/baselines/gpt_surprise_task/ridge_regression/supersubject.yml:
+    hours_per_lag: 0.001
+    jobs: 1
+    max_job_hours: 0.01
+  configs/baselines/iu_boundary_task/neural_conv_decoder/per_region.yml:
+    hours_per_lag: 0.143
+    jobs: 2
+    max_job_hours: 3.0
+  configs/baselines/iu_boundary_task/neural_conv_decoder/per_subject.yml:
+    hours_per_lag: 0.138
+    jobs: 2
+    max_job_hours: 2.89
+  configs/baselines/iu_boundary_task/neural_conv_decoder/supersubject.yml:
+    hours_per_lag: 0.019
+    jobs: 2
+    max_job_hours: 0.38
+  configs/baselines/iu_boundary_task/ridge_logistic_regression/per_region.yml:
+    hours_per_lag: 0.005
+    jobs: 1
+    max_job_hours: 0.1
+  configs/baselines/iu_boundary_task/ridge_logistic_regression/per_subject.yml:
+    hours_per_lag: 0.023
+    jobs: 1
+    max_job_hours: 0.47
+  configs/baselines/iu_boundary_task/ridge_logistic_regression/supersubject.yml:
+    hours_per_lag: 0.005
+    jobs: 1
+    max_job_hours: 0.09
+  configs/baselines/pos_task/neural_conv_decoder/per_region.yml:
+    hours_per_lag: 0.503
+    jobs: 1
+    max_job_hours: 10.55
+  configs/baselines/pos_task/neural_conv_decoder/per_subject.yml:
+    hours_per_lag: 0.47
+    jobs: 1
+    max_job_hours: 9.85
+  configs/baselines/pos_task/neural_conv_decoder/supersubject.yml:
+    hours_per_lag: 0.068
+    jobs: 1
+    max_job_hours: 1.41
+  configs/baselines/pos_task/ridge_logistic_regression/per_region.yml:
+    hours_per_lag: 0.013
+    jobs: 1
+    max_job_hours: 0.26
+  configs/baselines/pos_task/ridge_logistic_regression/per_subject.yml:
+    hours_per_lag: 0.025
+    jobs: 1
+    max_job_hours: 0.52
+  configs/baselines/pos_task/ridge_logistic_regression/supersubject.yml:
+    hours_per_lag: 0.004
+    jobs: 1
+    max_job_hours: 0.07
+  configs/baselines/sentence_onset_task/neural_conv_decoder/per_region.yml:
+    hours_per_lag: 0.284
+    jobs: 2
+    max_job_hours: 5.96
+  configs/baselines/sentence_onset_task/neural_conv_decoder/per_subject.yml:
+    hours_per_lag: 0.227
+    jobs: 2
+    max_job_hours: 4.76
+  configs/baselines/sentence_onset_task/neural_conv_decoder/supersubject.yml:
+    hours_per_lag: 0.031
+    jobs: 2
+    max_job_hours: 0.65
+  configs/baselines/sentence_onset_task/ridge_logistic_regression/per_region.yml:
+    hours_per_lag: 0.004
+    jobs: 1
+    max_job_hours: 0.07
+  configs/baselines/sentence_onset_task/ridge_logistic_regression/per_subject.yml:
+    hours_per_lag: 0.011
+    jobs: 1
+    max_job_hours: 0.23
+  configs/baselines/sentence_onset_task/ridge_logistic_regression/supersubject.yml:
+    hours_per_lag: 0.004
+    jobs: 1
+    max_job_hours: 0.07
+  configs/baselines/volume_level_decoding_task/ridge_regression/per_region.yml:
+    hours_per_lag: 0.031
+    jobs: 1
+    max_job_hours: 0.64
+  configs/baselines/volume_level_decoding_task/ridge_regression/per_subject.yml:
+    hours_per_lag: 0.03
+    jobs: 1
+    max_job_hours: 0.62
+  configs/baselines/volume_level_decoding_task/ridge_regression/supersubject.yml:
+    hours_per_lag: 0.005
+    jobs: 1
+    max_job_hours: 0.09
+  configs/baselines/whisper_embedding_decoding_task/neural_conv_decoder/per_region.yml:
+    hours_per_lag: 0.481
+    jobs: 1
+    max_job_hours: 10.09
+  configs/baselines/whisper_embedding_decoding_task/neural_conv_decoder/per_subject.yml:
+    hours_per_lag: 0.424
+    jobs: 1
+    max_job_hours: 8.88
+  configs/baselines/whisper_embedding_decoding_task/neural_conv_decoder/supersubject.yml:
+    hours_per_lag: 0.085
+    jobs: 1
+    max_job_hours: 1.77
+  configs/baselines/whisper_embedding_decoding_task/ridge_regression/per_subject.yml:
+    hours_per_lag: 0.007
+    jobs: 1
+    max_job_hours: 0.14
+  configs/baselines/whisper_embedding_decoding_task/ridge_regression/supersubject.yml:
+    hours_per_lag: 0.001
+    jobs: 2
+    max_job_hours: 0.02
+  configs/baselines/word_embedding_decoding_task/neural_conv_decoder/arbitrary_per_region.yml:
+    hours_per_lag: 0.383
+    jobs: 1
+    max_job_hours: 8.04
+  configs/baselines/word_embedding_decoding_task/neural_conv_decoder/arbitrary_per_subject.yml:
+    hours_per_lag: 0.337
+    jobs: 1
+    max_job_hours: 7.08
+  configs/baselines/word_embedding_decoding_task/neural_conv_decoder/arbitrary_supersubject.yml:
+    hours_per_lag: 0.049
+    jobs: 1
+    max_job_hours: 1.02
+  configs/baselines/word_embedding_decoding_task/neural_conv_decoder/glove_per_region.yml:
+    hours_per_lag: 0.255
+    jobs: 1
+    max_job_hours: 5.35
+  configs/baselines/word_embedding_decoding_task/neural_conv_decoder/glove_per_subject.yml:
+    hours_per_lag: 0.229
+    jobs: 1
+    max_job_hours: 4.79
+  configs/baselines/word_embedding_decoding_task/neural_conv_decoder/glove_supersubject.yml:
+    hours_per_lag: 0.029
+    jobs: 1
+    max_job_hours: 0.6
+  configs/baselines/word_embedding_decoding_task/neural_conv_decoder/gpt2_per_region.yml:
+    hours_per_lag: 0.236
+    jobs: 1
+    max_job_hours: 4.94
+  configs/baselines/word_embedding_decoding_task/neural_conv_decoder/gpt2_per_subject.yml:
+    hours_per_lag: 0.209
+    jobs: 1
+    max_job_hours: 4.37
+  configs/baselines/word_embedding_decoding_task/neural_conv_decoder/gpt2_supersubject.yml:
+    hours_per_lag: 0.029
+    jobs: 1
+    max_job_hours: 0.59
+  configs/baselines/word_embedding_decoding_task/ridge_regression/per_subject.yml:
+    hours_per_lag: 0.005
+    jobs: 1
+    max_job_hours: 0.1
+  configs/baselines/word_embedding_decoding_task/ridge_regression/supersubject.yml:
+    hours_per_lag: 0.002
+    jobs: 1
+    max_job_hours: 0.04
+  configs/foundation_models/brainbert/content_noncontent/subject[1-9]_full.yml:
+    hours_per_lag: 0.04
+    jobs: 9
+    max_job_hours: 0.84
+  configs/foundation_models/brainbert/content_noncontent/supersubject.yml:
+    hours_per_lag: 0.036
+    jobs: 1
+    max_job_hours: 0.74
+  configs/foundation_models/brainbert/gpt_surprise/subject[1-9]_full.yml:
+    hours_per_lag: 0.037
+    jobs: 9
+    max_job_hours: 0.77
+  configs/foundation_models/brainbert/gpt_surprise/supersubject.yml:
+    hours_per_lag: 0.032
+    jobs: 1
+    max_job_hours: 0.66
+  configs/foundation_models/brainbert/gpt_surprise_multiclass/subject[1-9]_full.yml:
+    hours_per_lag: 0.042
+    jobs: 9
+    max_job_hours: 0.87
+  configs/foundation_models/brainbert/gpt_surprise_multiclass/supersubject.yml:
+    hours_per_lag: 0.038
+    jobs: 1
+    max_job_hours: 0.79
+  configs/foundation_models/brainbert/iu_boundary/subject[1-9]_full.yml:
+    hours_per_lag: 0.016
+    jobs: 18
+    max_job_hours: 0.32
+  configs/foundation_models/brainbert/iu_boundary/supersubject.yml:
+    hours_per_lag: 0.016
+    jobs: 2
+    max_job_hours: 0.32
+  configs/foundation_models/brainbert/pos/subject[1-9]_full.yml:
+    hours_per_lag: 0.048
+    jobs: 9
+    max_job_hours: 0.99
+  configs/foundation_models/brainbert/pos/supersubject.yml:
+    hours_per_lag: 0.042
+    jobs: 1
+    max_job_hours: 0.87
+  configs/foundation_models/brainbert/sentence_onset/subject[1-9]_full.yml:
+    hours_per_lag: 0.018
+    jobs: 18
+    max_job_hours: 0.37
+  configs/foundation_models/brainbert/sentence_onset/supersubject.yml:
+    hours_per_lag: 0.017
+    jobs: 2
+    max_job_hours: 0.35
+  configs/foundation_models/brainbert/volume_level/subject[1-9]_full.yml:
+    hours_per_lag: 0.172
+    jobs: 9
+    max_job_hours: 3.6
+  configs/foundation_models/brainbert/volume_level/supersubject.yml:
+    hours_per_lag: 0.138
+    jobs: 1
+    max_job_hours: 2.89
+  configs/foundation_models/brainbert/whisper_embedding/subject[1-9]_full.yml:
+    hours_per_lag: 0.038
+    jobs: 9
+    max_job_hours: 0.79
+  configs/foundation_models/brainbert/whisper_embedding/supersubject.yml:
+    hours_per_lag: 0.032
+    jobs: 1
+    max_job_hours: 0.67
+  configs/foundation_models/brainbert/word_embedding/subject[1-9]_full.yml:
+    hours_per_lag: 0.038
+    jobs: 9
+    max_job_hours: 0.79
+  configs/foundation_models/brainbert/word_embedding/supersubject.yml:
+    hours_per_lag: 0.033
+    jobs: 1
+    max_job_hours: 0.67
+  configs/foundation_models/diver/content_noncontent/subject[1-9]_full.yml:
+    hours_per_lag: 0.081
+    jobs: 9
+    max_job_hours: 1.7
+  configs/foundation_models/diver/content_noncontent/supersubject.yml:
+    hours_per_lag: 0.052
+    jobs: 1
+    max_job_hours: 1.09
+  configs/foundation_models/diver/gpt_surprise/subject[1-9]_full.yml:
+    hours_per_lag: 0.08
+    jobs: 9
+    max_job_hours: 1.67
+  configs/foundation_models/diver/gpt_surprise/supersubject.yml:
+    hours_per_lag: 0.051
+    jobs: 1
+    max_job_hours: 1.07
+  configs/foundation_models/diver/gpt_surprise_multiclass/subject[1-9]_full.yml:
+    hours_per_lag: 0.086
+    jobs: 9
+    max_job_hours: 1.81
+  configs/foundation_models/diver/gpt_surprise_multiclass/supersubject.yml:
+    hours_per_lag: 0.062
+    jobs: 1
+    max_job_hours: 1.29
+  configs/foundation_models/diver/iu_boundary/subject[1-9]_full.yml:
+    hours_per_lag: 0.029
+    jobs: 18
+    max_job_hours: 0.59
+  configs/foundation_models/diver/iu_boundary/supersubject.yml:
+    hours_per_lag: 0.02
+    jobs: 2
+    max_job_hours: 0.41
+  configs/foundation_models/diver/pos/subject[1-9]_full.yml:
+    hours_per_lag: 0.091
+    jobs: 9
+    max_job_hours: 1.9
+  configs/foundation_models/diver/pos/supersubject.yml:
+    hours_per_lag: 0.065
+    jobs: 1
+    max_job_hours: 1.35
+  configs/foundation_models/diver/sentence_onset/subject[1-9]_full.yml:
+    hours_per_lag: 0.038
+    jobs: 18
+    max_job_hours: 0.79
+  configs/foundation_models/diver/sentence_onset/supersubject.yml:
+    hours_per_lag: 0.027
+    jobs: 2
+    max_job_hours: 0.56
+  configs/foundation_models/diver/volume_level/subject[1-9]_full.yml:
+    hours_per_lag: 0.293
+    jobs: 9
+    max_job_hours: 6.13
+  configs/foundation_models/diver/volume_level/supersubject.yml:
+    hours_per_lag: 0.187
+    jobs: 1
+    max_job_hours: 3.92
+  configs/foundation_models/diver/whisper_embedding/subject[1-9]_full.yml:
+    hours_per_lag: 0.08
+    jobs: 9
+    max_job_hours: 1.67
+  configs/foundation_models/diver/whisper_embedding/supersubject.yml:
+    hours_per_lag: 0.051
+    jobs: 1
+    max_job_hours: 1.07
+  configs/foundation_models/diver/word_embedding/subject[1-9]_full.yml:
+    hours_per_lag: 0.081
+    jobs: 9
+    max_job_hours: 1.7
+  configs/foundation_models/diver/word_embedding/supersubject.yml:
+    hours_per_lag: 0.052
+    jobs: 1
+    max_job_hours: 1.08
+  configs/foundation_models/popt/content_noncontent/subject[1-9]_full.yml:
+    hours_per_lag: 0.038
+    jobs: 9
+    max_job_hours: 0.79
+  configs/foundation_models/popt/content_noncontent/supersubject.yml:
+    hours_per_lag: 0.033
+    jobs: 1
+    max_job_hours: 0.69
+  configs/foundation_models/popt/gpt_surprise/subject[1-9]_full.yml:
+    hours_per_lag: 0.036
+    jobs: 9
+    max_job_hours: 0.74
+  configs/foundation_models/popt/gpt_surprise/supersubject.yml:
+    hours_per_lag: 0.031
+    jobs: 1
+    max_job_hours: 0.63
+  configs/foundation_models/popt/gpt_surprise_multiclass/subject[1-9]_full.yml:
+    hours_per_lag: 0.04
+    jobs: 9
+    max_job_hours: 0.83
+  configs/foundation_models/popt/gpt_surprise_multiclass/supersubject.yml:
+    hours_per_lag: 0.035
+    jobs: 1
+    max_job_hours: 0.73
+  configs/foundation_models/popt/iu_boundary/subject[1-9]_full.yml:
+    hours_per_lag: 0.016
+    jobs: 18
+    max_job_hours: 0.32
+  configs/foundation_models/popt/iu_boundary/supersubject.yml:
+    hours_per_lag: 0.017
+    jobs: 2
+    max_job_hours: 0.34
+  configs/foundation_models/popt/pos/subject[1-9]_full.yml:
+    hours_per_lag: 0.046
+    jobs: 9
+    max_job_hours: 0.96
+  configs/foundation_models/popt/pos/supersubject.yml:
+    hours_per_lag: 0.042
+    jobs: 1
+    max_job_hours: 0.87
+  configs/foundation_models/popt/sentence_onset/subject[1-9]_full.yml:
+    hours_per_lag: 0.017
+    jobs: 18
+    max_job_hours: 0.35
+  configs/foundation_models/popt/sentence_onset/supersubject.yml:
+    hours_per_lag: 0.016
+    jobs: 2
+    max_job_hours: 0.34
+  configs/foundation_models/popt/volume_level/subject[1-9]_full.yml:
+    hours_per_lag: 0.155
+    jobs: 9
+    max_job_hours: 3.24
+  configs/foundation_models/popt/volume_level/supersubject.yml:
+    hours_per_lag: 0.125
+    jobs: 1
+    max_job_hours: 2.62
+  configs/foundation_models/popt/whisper_embedding/subject[1-9]_full.yml:
+    hours_per_lag: 0.037
+    jobs: 9
+    max_job_hours: 0.76
+  configs/foundation_models/popt/whisper_embedding/supersubject.yml:
+    hours_per_lag: 0.031
+    jobs: 1
+    max_job_hours: 0.65
+  configs/foundation_models/popt/word_embedding/subject[1-9]_full.yml:
+    hours_per_lag: 0.037
+    jobs: 9
+    max_job_hours: 0.76
+  configs/foundation_models/popt/word_embedding/supersubject.yml:
+    hours_per_lag: 0.032
+    jobs: 1
+    max_job_hours: 0.65
+  configs/foundation_models_3bins/brainbert/content_noncontent/subject[1-9]_full.yml:
+    hours_per_lag: 0.056
+    jobs: 9
+    max_job_hours: 1.16
+  configs/foundation_models_3bins/brainbert/content_noncontent/supersubject.yml:
+    hours_per_lag: 0.046
+    jobs: 1
+    max_job_hours: 0.95
+  configs/foundation_models_3bins/brainbert/gpt_surprise/subject[1-9]_full.yml:
+    hours_per_lag: 0.052
+    jobs: 9
+    max_job_hours: 1.09
+  configs/foundation_models_3bins/brainbert/gpt_surprise/supersubject.yml:
+    hours_per_lag: 0.042
+    jobs: 1
+    max_job_hours: 0.88
+  configs/foundation_models_3bins/brainbert/gpt_surprise_multiclass/subject[1-9]_full.yml:
+    hours_per_lag: 0.057
+    jobs: 9
+    max_job_hours: 1.18
+  configs/foundation_models_3bins/brainbert/gpt_surprise_multiclass/supersubject.yml:
+    hours_per_lag: 0.048
+    jobs: 1
+    max_job_hours: 1.0
+  configs/foundation_models_3bins/brainbert/iu_boundary/subject[1-9]_full.yml:
+    hours_per_lag: 0.02
+    jobs: 18
+    max_job_hours: 0.41
+  configs/foundation_models_3bins/brainbert/iu_boundary/supersubject.yml:
+    hours_per_lag: 0.019
+    jobs: 2
+    max_job_hours: 0.38
+  configs/foundation_models_3bins/brainbert/pos/subject[1-9]_full.yml:
+    hours_per_lag: 0.06
+    jobs: 9
+    max_job_hours: 1.26
+  configs/foundation_models_3bins/brainbert/pos/supersubject.yml:
+    hours_per_lag: 0.052
+    jobs: 1
+    max_job_hours: 1.08
+  configs/foundation_models_3bins/brainbert/sentence_onset/subject[1-9]_full.yml:
+    hours_per_lag: 0.024
+    jobs: 18
+    max_job_hours: 0.49
+  configs/foundation_models_3bins/brainbert/sentence_onset/supersubject.yml:
+    hours_per_lag: 0.022
+    jobs: 2
+    max_job_hours: 0.44
+  configs/foundation_models_3bins/brainbert/volume_level/subject[1-9]_full.yml:
+    hours_per_lag: 0.31
+    jobs: 9
+    max_job_hours: 6.51
+  configs/foundation_models_3bins/brainbert/volume_level/supersubject.yml:
+    hours_per_lag: 0.25
+    jobs: 1
+    max_job_hours: 5.25
+  configs/foundation_models_3bins/brainbert/whisper_embedding/subject[1-9]_full.yml:
+    hours_per_lag: 0.054
+    jobs: 9
+    max_job_hours: 1.11
+  configs/foundation_models_3bins/brainbert/whisper_embedding/supersubject.yml:
+    hours_per_lag: 0.043
+    jobs: 1
+    max_job_hours: 0.89
+  configs/foundation_models_3bins/brainbert/word_embedding/subject[1-9]_full.yml:
+    hours_per_lag: 0.055
+    jobs: 9
+    max_job_hours: 1.14
+  configs/foundation_models_3bins/brainbert/word_embedding/supersubject.yml:
+    hours_per_lag: 0.044
+    jobs: 1
+    max_job_hours: 0.92
+  configs/foundation_models_3bins/diver/content_noncontent/subject[1-9]_full.yml:
+    hours_per_lag: 0.086
+    jobs: 9
+    max_job_hours: 1.8
+  configs/foundation_models_3bins/diver/content_noncontent/supersubject.yml:
+    hours_per_lag: 0.056
+    jobs: 1
+    max_job_hours: 1.17
+  configs/foundation_models_3bins/diver/gpt_surprise/subject[1-9]_full.yml:
+    hours_per_lag: 0.085
+    jobs: 9
+    max_job_hours: 1.78
+  configs/foundation_models_3bins/diver/gpt_surprise/supersubject.yml:
+    hours_per_lag: 0.055
+    jobs: 1
+    max_job_hours: 1.15
+  configs/foundation_models_3bins/diver/gpt_surprise_multiclass/subject[1-9]_full.yml:
+    hours_per_lag: 0.089
+    jobs: 9
+    max_job_hours: 1.85
+  configs/foundation_models_3bins/diver/gpt_surprise_multiclass/supersubject.yml:
+    hours_per_lag: 0.068
+    jobs: 1
+    max_job_hours: 1.43
+  configs/foundation_models_3bins/diver/iu_boundary/subject[1-9]_full.yml:
+    hours_per_lag: 0.029
+    jobs: 18
+    max_job_hours: 0.61
+  configs/foundation_models_3bins/diver/iu_boundary/supersubject.yml:
+    hours_per_lag: 0.021
+    jobs: 2
+    max_job_hours: 0.43
+  configs/foundation_models_3bins/diver/pos/subject[1-9]_full.yml:
+    hours_per_lag: 0.091
+    jobs: 9
+    max_job_hours: 1.9
+  configs/foundation_models_3bins/diver/pos/supersubject.yml:
+    hours_per_lag: 0.069
+    jobs: 1
+    max_job_hours: 1.43
+  configs/foundation_models_3bins/diver/sentence_onset/subject[1-9]_full.yml:
+    hours_per_lag: 0.04
+    jobs: 18
+    max_job_hours: 0.82
+  configs/foundation_models_3bins/diver/sentence_onset/supersubject.yml:
+    hours_per_lag: 0.028
+    jobs: 2
+    max_job_hours: 0.57
+  configs/foundation_models_3bins/diver/volume_level/subject[1-9]_full.yml:
+    hours_per_lag: 0.338
+    jobs: 9
+    max_job_hours: 7.09
+  configs/foundation_models_3bins/diver/volume_level/supersubject.yml:
+    hours_per_lag: 0.219
+    jobs: 1
+    max_job_hours: 4.59
+  configs/foundation_models_3bins/diver/whisper_embedding/subject[1-9]_full.yml:
+    hours_per_lag: 0.086
+    jobs: 9
+    max_job_hours: 1.8
+  configs/foundation_models_3bins/diver/whisper_embedding/supersubject.yml:
+    hours_per_lag: 0.056
+    jobs: 1
+    max_job_hours: 1.17
+  configs/foundation_models_3bins/diver/word_embedding/subject[1-9]_full.yml:
+    hours_per_lag: 0.087
+    jobs: 9
+    max_job_hours: 1.81
+  configs/foundation_models_3bins/diver/word_embedding/supersubject.yml:
+    hours_per_lag: 0.059
+    jobs: 1
+    max_job_hours: 1.23
