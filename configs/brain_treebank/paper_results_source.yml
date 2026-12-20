@@ -1,0 +1,184 @@
+colors:
+  linear: '#B07AA1'
+  baseline: '#4C78A8'
+  brainbert: '#54A24B'
+  diver: '#F58518'
+  popt: '#E45756'
+  best: '#F58518'
+plotting:
+  half_peak_profile_conditions:
+  - per_subject
+  lag_curve_conditions:
+  - per_subject
+  lag_curve_include_random_init: false
+  lag_plot_xlim:
+  - -1000
+  - 1000
+  lag_curve_models:
+  - baseline
+  - linear
+  - brainbert
+  valid_best_lags:
+  - -1000
+  - -900
+  - -800
+  - -700
+  - -600
+  - -500
+  - -400
+  - -300
+  - -200
+  - -100
+  - 0
+  - 100
+  - 200
+  - 300
+  - 400
+  - 500
+  - 600
+  - 700
+  - 800
+  - 900
+  - 1000
+  best_lag_model_bar_textures:
+    baseline: ///
+    linear: ///
+  half_peak_profile:
+    enabled: false
+    model: baseline
+    output_name: baseline_half_peak_profile
+    interpolate: true
+  exclude_llm_decoding_and_gpt_surprise: true
+  include_overall_scores: false
+  per_region_brains:
+    ignore_right_hemisphere: true
+    colormaps:
+      default: hot
+  include_error_bars: true
+  check_best_lag_significance: false
+  correct_best_lag_significance: false
+  best_lag_summary_plot_style: bar
+  task_groups:
+    Semantic:
+    - gpt_surprise
+    - gpt_surprise_multiclass
+    - sentence_onset
+    Syntactic:
+    - content_noncontent
+    - pos
+    Auditory:
+    - volume_level
+    - iu_boundary
+    Mixed:
+    - whisper_embedding
+    - word_embedding
+    - llm_decoding
+    - llm_embedding_pretraining
+  task_display_names:
+    content_noncontent: Content vs. Non-Content
+    gpt_surprise: LLM Surprise
+    gpt_surprise_multiclass: LLM Surprise Multiclass
+    iu_boundary: IU Boundary
+    llm_decoding: Brain LLM
+    llm_embedding_pretraining: LLM Embedding Pretraining
+    pos: Part of Speech
+    sentence_onset: Sentence Onset
+    volume_level: Audio Envelope
+    whisper_embedding: Whisper Embedding
+    word_embedding: Word Embedding
+  model_display_names:
+    linear: Linear
+    baseline: CNN
+    brainbert: BrainBERT
+    diver: DIVER
+    popt: PopT
+  selected_electrode_glass_brains: false
+metrics:
+  content_noncontent:
+    column: test_roc_auc_mean
+    higher_is_better: true
+    label: ROC-AUC
+    chance_level: 0.5
+    min: 0.49
+    max: 0.75
+  gpt_surprise_multiclass:
+    column: test_roc_auc_multiclass_mean
+    higher_is_better: true
+    label: ROC-AUC
+    chance_level: 0.5
+    min: 0.49
+    max: 0.65
+  iu_boundary:
+    column: test_roc_auc_mean
+    higher_is_better: true
+    label: ROC-AUC
+    chance_level: 0.5
+    min: 0.49
+    max: 0.95
+  pos:
+    column: test_roc_auc_multiclass_mean
+    higher_is_better: true
+    label: ROC-AUC
+    chance_level: 0.5
+    min: 0.49
+    max: 0.7
+  sentence_onset:
+    column: test_roc_auc_mean
+    higher_is_better: true
+    label: ROC-AUC
+    chance_level: 0.5
+    min: 0.49
+    max: 0.95
+  volume_level:
+    column: test_corr_mean
+    higher_is_better: true
+    label: Correlation
+    min: 0.0
+    max: 0.9
+  whisper_embedding:
+    column: test_pairwise_accuracy_mean
+    higher_is_better: true
+    label: ROC-AUC
+    chance_level: 0.5
+    min: 0.49
+    max: 0.95
+  word_embedding:
+    column: test_word_avg_auc_roc_mean
+    higher_is_better: true
+    label: ROC-AUC
+    chance_level: 0.5
+    min: 0.49
+    max: 0.95
+model_summary:
+  neural_conv_decoder:
+    enabled: false
+cleaning:
+  lag_bounds: {}
+results:
+  brainbert:
+    content_noncontent:
+      per_subject: results/brain_treebank-brainbert-content_noncontent_2026-07-29-14-18-21
+    gpt_surprise:
+      per_subject: results/brain_treebank-brainbert-gpt_surprise_2026-07-29-14-51-40
+    gpt_surprise_multiclass:
+      per_subject: results/brain_treebank-brainbert-gpt_surprise_multiclass_2026-07-29-14-23-57
+    pos:
+      per_subject: results/brain_treebank-brainbert-pos_2026-07-29-14-51-34
+  linear:
+    content_noncontent:
+      per_subject: results/brain_treebank-linear_model-content_noncontent_2026-07-29-14-01-56
+    gpt_surprise:
+      per_subject: results/brain_treebank-linear_model-gpt_surprise_2026-07-29-14-01-56
+    gpt_surprise_multiclass:
+      per_subject: results/brain_treebank-linear_model-gpt_surprise_multiclass_2026-07-29-14-01-56
+    pos:
+      per_subject: results/brain_treebank-linear_model-pos_2026-07-29-14-02-23
+  baseline:
+    content_noncontent:
+      per_subject: results/brain_treebank-neural_conv_decoder-content_noncontent_2026-07-29-14-03-58
+    gpt_surprise:
+      per_subject: results/brain_treebank-neural_conv_decoder-gpt_surprise_2026-07-29-14-12-08
+    gpt_surprise_multiclass:
+      per_subject: results/brain_treebank-neural_conv_decoder-gpt_surprise_multiclass_2026-07-29-14-04-00
+    pos:
+      per_subject: results/brain_treebank-neural_conv_decoder-pos_2026-07-29-14-12-03

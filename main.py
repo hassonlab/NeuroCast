@@ -77,6 +77,50 @@ def set_seed(seed=42, cudnn_deterministic=False):
         torch.backends.cudnn.benchmark = False
 
 
+def _claim_run_dirs(
+    trial_name: str, output_root: str, checkpoint_root: str
+) -> tuple[str, str]:
+    """Create fresh output and checkpoint directories for one run.
+
+    Jobs that share a trial name and start in the same second would otherwise
+    share directories and overwrite each other's checkpoints. Directory
+    creation is atomic, so a numeric suffix is added until both are new.
+    """
+    os.makedirs(output_root, exist_ok=True)
+    os.makedirs(checkpoint_root, exist_ok=True)
+    suffix = 0
+    while True:
+        name = trial_name if suffix == 0 else f"{trial_name}_{suffix}"
+        output_dir = os.path.join(output_root, name)
+        checkpoint_dir = os.path.join(checkpoint_root, name)
+        try:
+            os.makedirs(output_dir)
+        except FileExistsError:
+            suffix += 1
+            continue
+        try:
+            os.makedirs(checkpoint_dir)
+        except FileExistsError:
+            # Leave the claimed (empty) output dir in place so no other job can
+            # take this name, and move on to the next suffix.
+            suffix += 1
+            continue
+        return output_dir, checkpoint_dir
+
+
+def validate_config(config: ExperimentConfig | MultiTaskConfig) -> None:
+    """Check every task's settings that would otherwise fail mid-run."""
+    if isinstance(config, MultiTaskConfig):
+        for task_config in config.tasks:
+            if config.shared_params:
+                task_config = apply_overrides(
+                    deepcopy(task_config), config.shared_params
+                )
+            decoding_utils.validate_early_stopping_config(task_config.training_params)
+    else:
+        decoding_utils.validate_early_stopping_config(config.training_params)
+
+
 def run_single_task(
     experiment_config: ExperimentConfig, *, _return_run: bool = False
 ) -> str | BenchmarkRun:
@@ -91,6 +135,7 @@ def run_single_task(
         Checkpoint directory for legacy callers, or a ``BenchmarkRun`` for the
         programmatic runner.
     """
+    decoding_utils.validate_early_stopping_config(experiment_config.training_params)
     task_name = experiment_config.task_config.task_name
     task_info = registry.task_registry[task_name]
 
@@ -119,12 +164,12 @@ def run_single_task(
         trial_name = trial_name.format(*format_values)
     # Append timestamp to prevent accidental overwriting
     timestamp = datetime.now().strftime("%Y-%m-%d-%H-%M-%S")
-    trial_name = f"{trial_name}_{timestamp}"
-    output_dir = os.path.join(experiment_config.output_dir, trial_name)
-    os.makedirs(output_dir, exist_ok=True)
-
-    checkpoint_dir = os.path.join(experiment_config.checkpoint_dir, trial_name)
-    os.makedirs(checkpoint_dir, exist_ok=True)
+    output_dir, checkpoint_dir = _claim_run_dirs(
+        f"{trial_name}_{timestamp}",
+        experiment_config.output_dir,
+        experiment_config.checkpoint_dir,
+    )
+    trial_name = os.path.basename(output_dir)
 
     tensorboard_dir = os.path.join(experiment_config.tensorboard_dir, trial_name)
     os.makedirs(tensorboard_dir, exist_ok=True)
@@ -428,6 +473,7 @@ def run_multi_task(multi_config: MultiTaskConfig):
 def main():
     args, overrides = parse_known_args()
     config = load_config(args.config, overrides)  # Auto-detect single/multi
+    validate_config(config)
 
     # Set random seed
     if isinstance(config, MultiTaskConfig):

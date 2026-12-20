@@ -17,6 +17,7 @@ task_config:
   task_specific_config:
     labels_path: processed_data/brain_treebank/cars-2/word_labels.csv
 training_params:
+  normalize_inputs: true  # per-fold, per-electrode z-score from training rows
   tensorboard_logging: false
   batch_size: 32
   epochs: 100

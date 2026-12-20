@@ -12,10 +12,17 @@ import argparse
 import math
 import shlex
 import subprocess
+import sys
 from pathlib import Path
 from typing import Iterable, Mapping, Sequence
 
 import yaml
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from scripts.job_time_limit import time_flag  # noqa: E402
 
 
 FOUNDATION_MODELS = ("brainbert", "diver", "popt")
@@ -127,11 +134,13 @@ def command_for_condition(
     control_name: str = "random-init",
     parsable: bool = False,
 ) -> list[str]:
+    # The estimated limit comes before user flags so an explicit --time wins.
     command = [
         "sbatch",
         *(["--parsable"] if parsable else []),
         f"--job-name={job_name(config, control_name)}",
         "--dependency=singleton",
+        time_flag(config, shlex.split(config_overrides)),
         *shlex.split(sbatch_flags),
         "submit.sh",
         "main.py",

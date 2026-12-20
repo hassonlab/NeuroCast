@@ -1,13 +1,8 @@
 config_setter_name: foundation_feature_cache
 model_spec:
-  constructor_name: mlp_probe_decoder
+  constructor_name: exact_linear_probe
   params:
-    layer_sizes:
-    - 1
-    dropout: 0.0
-    use_layer_norm: true
     output_dim: 1
-    input_dropout: 0.5
     coordinate_root: processed_data/brain_treebank/coordinates
   sub_models: {}
 task_config:
@@ -33,6 +28,7 @@ task_config:
         constructor_name: diver_finetune
         params:
           d_model: 256
+          temporal_patches_to_keep: 1
           deepspeed_pth_format: true
           e_layer: 12
           foundation_dir: /scratch/gpfs/HASSON/lucy/PODCAST/podcast-benchmark/models/diver/pretrained_model/256_mp_rank_00_model_states.pt
@@ -59,7 +55,7 @@ task_config:
 training_params:
   tensorboard_logging: false
   batch_size: 4
-  early_stopping_metric: f1_logits
+  early_stopping_metric: roc_auc
   early_stopping_patience: 10
   epochs: 100
   lag_step_size: 100
@@ -79,6 +75,6 @@ training_params:
   min_lag: -1000
   n_folds: 5
   smaller_is_better: false
-  weight_decay: 0.001
+  weight_decay: 1.0e-05
 trial_name: brain_treebank_cars2_diver_sentence_onset_subject7
 run_mode: per_subject
