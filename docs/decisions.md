@@ -54,6 +54,14 @@ Every frozen-feature probe and the linear baseline use this probe, so the linear
 
 Each task uses one early stopping (or, for the exact probe, penalty selection) metric across every model, so models on the same task are tuned toward the same target. Binary onset tasks (sentence onset, IU boundary) use `roc_auc`, the metric the paper reports, rather than F1, which depends on a 0.5 threshold. `main.py` validates that the metric is a configured loss or metric before any data loads, because the exact probe otherwise fails only after building features.
 
+## Universal Brain Model In A Separate Environment
+
+The Universal Brain Model package requires Python >= 3.12 and newer `mne`, `numpy` and `pandas` than this repository pins, so it is not a dependency of the benchmark. `models/universal_brain/integration.py` imports it inside the constructor; every other environment can still import the module, and the model runs in its own environment. Its configs are derived from the DIVER frozen-probe configs and change only the preprocessing entries, so the two models share the task, electrode selection, probe and training settings. Robust scaling is an explicit preprocessor step before `foundation_feature_cache` because the feature-cache batches (4 windows) are too small to estimate per-channel statistics. The released checkpoints were pretrained on the Podcast dataset (`Zada2025Podcast`), so Podcast scores of this model are not held-out scores; `models/universal_brain/README.md` records this.
+
+## Universal Brain Model Uses The Exact Linear Probe
+
+The generated configs of `universal_brain` use `exact_linear_probe` as the downstream model. Their file names keep the feature modes apart: `supersubject.yml` sets `mode: normal` (one encoder pass over all electrodes), `persubject_concat.yml` sets `mode: per_subject_feature_concat`, and `subject<N>_full.yml` sets `mode: normal` for one subject. `universal_brain_robust_scale` computes its statistics per chunk, so the chunk count of `chunked_preprocessing` changes its input scaling.
+
 ## Chunked Preprocessing For Large Runs
 
 `DataParams.chunked_preprocessing` is an opt-in execution mode for lag datasets whose preprocessed tensors are too large to keep in memory. The default path still slices, preprocesses, and trains from a single in-memory tensor. When enabled, `RawNeuralDataset` computes the selected rows once per lag, preprocesses near-equal row chunks independently, writes temporary `.npz` files, and the training loop streams one chunk at a time through chunk-backed loaders.
