@@ -10,6 +10,10 @@ reports Linear, CNN, PopT, BrainBERT and DIVER from the files in
 stored in `benchmark-results/exact_probe_2026-12/`. Linear, CNN, PopT, BrainBERT and DIVER were
 not rerun for this page.
 
+> **Caution (2026-12-21): the DIVER-1.5 random-init scores on this page are not valid controls.**
+> These runs used chunked preprocessing, and each chunk received a different random encoder. See
+> "Known Issue: Random Init With Chunked Preprocessing". A rerun without chunks is in progress.
+
 ## Setup
 
 | Item | Value |
@@ -22,6 +26,7 @@ not rerun for this page.
 | Lags | 21 lags, -1000 to +1000 ms in 100-ms steps |
 | Folds and repeats | 5 folds; one run per condition; no seed repeats |
 | Score | Column `test_<metric>_mean` of `lag_performance.csv`: the metric is computed once on the whole test split of each fold, then averaged over the 5 folds |
+| Chunked preprocessing | DIVER-1.5 (pretrained and random init, both conditions): enabled at job submission with `--task_config.data_params.chunked_preprocessing.enabled=true` and `num_chunks` = 6 (`content_noncontent`, `gpt_surprise_multiclass`, `pos`, `whisper_embedding`, `word_embedding`), 3 (`sentence_onset`), 2 (`iu_boundary`), 24 (`volume_level`). This is not in the pull request #39 configs, which use chunks only for `volume_level` (5). Without chunks the DIVER-1.5 `word_embedding` job ran out of memory on a 40-GB GPU. Meta UBM: no chunks, except `volume_level` (5 chunks, from its config) |
 | Code | Commit `99378afc` (branch `exp/pr39-as-run`): pull request #39 head `d417e220` plus the Meta UBM and DIVER-1.5 integration files |
 
 There are 64 conditions (2 encoders x 2 weight settings x 2 conditions x 8 tasks) from 72 jobs:
@@ -64,6 +69,38 @@ best lag is selected on the test score.
 
 Meta UBM was pretrained on this Podcast dataset, so its Podcast scores are not held-out scores.
 DIVER-1.5 was not pretrained on this dataset.
+
+## Known Issue: Random Init With Chunked Preprocessing
+
+With chunked preprocessing, `build_preprocessed_chunks` (`utils/dataset.py`) calls the
+preprocessing functions once per chunk. `foundation_feature_cache` builds the encoder at every
+call, and `_randomly_initialize_model` (`utils/model_utils.py`) draws new weights each time. The
+seed is set once per lag, before the chunk loop. A random-init run with N chunks thus uses N
+different random encoders, one per contiguous block of rows. The folds are also contiguous, so the
+probe is trained and tested on features from different encoders. Pretrained runs load the same
+weights in every chunk and are not affected.
+
+This was found by code reading and from the pattern below; a run has not confirmed it yet. The
+table compares the best-lag score of DIVER-1.5 random init on this page with an earlier run
+without chunks (December 2026, dataset version 1.0.2 with a sub-01 rescaling, gradient-trained
+single linear layer, whole-split scoring, `supersubject`, fold mean over 5 folds, one run each).
+The earlier run differs in more than the chunk setting.
+
+| task | chunks (this page) | DIVER-1.5 random init, earlier run, no chunks | DIVER-1.5 random init, this page |
+| --- | --- | --- | --- |
+| content_noncontent | 6 | 0.720 | 0.547 |
+| gpt_surprise_multiclass | 6 | 0.647 | 0.534 |
+| pos | 6 | 0.695 | 0.543 |
+| whisper_embedding | 6 | 0.788 | 0.553 |
+| word_embedding | 6 | 0.764 | 0.571 |
+| sentence_onset | 3 | 0.920 | 0.892 |
+| iu_boundary | 2 | 0.878 | 0.849 |
+| volume_level | 24 | 0.043 | 0.099 |
+
+Affected values on this page: all 16 DIVER-1.5 random-init entries of the summary table, the 2
+Meta UBM random-init `volume_level` entries (5 chunks), and the random-init columns of the
+sub-01 and penalty-grid checks below. The Meta UBM random-init entries of the other 7 tasks ran
+without chunks.
 
 ## Known Issue: sub-01 Scale
 

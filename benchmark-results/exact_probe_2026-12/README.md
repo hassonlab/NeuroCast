@@ -11,3 +11,8 @@ and the known sub-01 scale issue are in `docs/exact-linear-probe-results.md`.
 
 These files are separate from the other folders of `benchmark-results/`, which hold the results
 of `docs/baseline-results.md`.
+
+Caution (2026-12-21): the files under `diver15/random_init/` and
+`universal_brain/random_init/volume_level/` come from runs in which each preprocessing chunk used
+a different random encoder. They are not valid random-init controls. See "Known Issue: Random Init
+With Chunked Preprocessing" in `docs/exact-linear-probe-results.md`.
