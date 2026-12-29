@@ -21,7 +21,7 @@ task_config:
   data_params:
     channel_reg_ex: null
     chunked_preprocessing:
-      cache_dir: /tmp/podcast-chunks-20079719.k6gLuv
+      cache_dir: /tmp/podcast-chunks-20903613.cb51Xl
       enabled: true
       num_chunks: 6
     data_root: data
@@ -307,4 +307,4 @@ training_params:
   use_lr_scheduler: false
   visualize_fold_distribution: false
   weight_decay: 1.0e-05
-trial_name: p39_rd15_gpt_surprise_multiclass
+trial_name: sf_rd15_gpt_surprise_multiclass

@@ -10,9 +10,10 @@ reports Linear, CNN, PopT, BrainBERT and DIVER from the files in
 stored in `benchmark-results/exact_probe_2026-12/`. Linear, CNN, PopT, BrainBERT and DIVER were
 not rerun for this page.
 
-> **Caution (2026-12-21): the DIVER-1.5 random-init scores on this page are not valid controls.**
-> These runs used chunked preprocessing, and each chunk received a different random encoder. See
-> "Known Issue: Random Init With Chunked Preprocessing". A rerun without chunks is in progress.
+> **Update (2026-12-28): the random-init scores that used chunked preprocessing were replaced.**
+> In the first runs each chunk received a different random encoder. The 16 DIVER-1.5 random-init
+> conditions and the 2 Meta UBM random-init `volume_level` conditions were rerun with one random
+> encoder for all chunks. See "Random Init With Chunked Preprocessing (Fixed)".
 
 ## Setup
 
@@ -27,12 +28,13 @@ not rerun for this page.
 | Folds and repeats | 5 folds; one run per condition; no seed repeats |
 | Score | Column `test_<metric>_mean` of `lag_performance.csv`: the metric is computed once on the whole test split of each fold, then averaged over the 5 folds |
 | Chunked preprocessing | DIVER-1.5 (pretrained and random init, both conditions): enabled at job submission with `--task_config.data_params.chunked_preprocessing.enabled=true` and `num_chunks` = 6 (`content_noncontent`, `gpt_surprise_multiclass`, `pos`, `whisper_embedding`, `word_embedding`), 3 (`sentence_onset`), 2 (`iu_boundary`), 24 (`volume_level`). This is not in the pull request #39 configs, which use chunks only for `volume_level` (5). Without chunks the DIVER-1.5 `word_embedding` job ran out of memory on a 40-GB GPU. Meta UBM: no chunks, except `volume_level` (5 chunks, from its config) |
-| Code | Commit `99378afc` (branch `exp/pr39-as-run`): pull request #39 head `d417e220` plus the Meta UBM and DIVER-1.5 integration files |
+| Code | Commit `99378afc` (branch `exp/pr39-as-run`): pull request #39 head `d417e220` plus the Meta UBM and DIVER-1.5 integration files. The 18 rerun random-init conditions: the same code plus the change of `build_preprocessed_chunks` (`utils/dataset.py`) that starts every chunk from the same random state |
 
 There are 64 conditions (2 encoders x 2 weight settings x 2 conditions x 8 tasks) from 72 jobs:
 each of the 4 DIVER-1.5 `volume_level` conditions ran as 3 jobs over 3 lag ranges. Their rows are
 merged into one `lag_performance.csv`, and the 3 job configs are kept as
-`config_lags_from_<first lag>.yml`.
+`config_lags_from_<first lag>.yml`. The rerun of 18 random-init conditions (2026-12-28) used 22
+more jobs with the same settings, the same seed (42) and the same numbers of chunks.
 
 Metrics by task:
 
@@ -50,57 +52,60 @@ best lag is selected on the test score.
 
 | condition | task | Meta UBM (random init) | Meta UBM | DIVER-1.5 (random init) | DIVER-1.5 |
 | --- | --- | --- | --- | --- | --- |
-| persubject_concat | content_noncontent | 0.717 (400 ms; -4%) | **0.747 (100 ms)** | 0.548 (100 ms; -27%) | 0.715 (200 ms; -4%) |
-| persubject_concat | gpt_surprise_multiclass | 0.643 (300 ms; -3%) | **0.663 (200 ms)** | 0.534 (-100 ms; -19%) | 0.655 (300 ms; -1%) |
-| persubject_concat | iu_boundary | 0.881 (500 ms; -3%) | **0.904 (0 ms)** | 0.849 (200 ms; -6%) | 0.893 (0 ms; -1%) |
-| persubject_concat | pos | 0.681 (300 ms; -6%) | **0.724 (300 ms)** | 0.543 (200 ms; -25%) | 0.710 (400 ms; -2%) |
-| persubject_concat | sentence_onset | 0.917 (300 ms; -1%) | 0.928 (200 ms; 0%) | 0.892 (500 ms; -4%) | **0.928 (500 ms)** |
-| persubject_concat | volume_level | 0.133 (1000 ms; -84%) | **0.808 (200 ms)** | 0.099 (-1000 ms; -88%) | 0.799 (300 ms; -1%) |
-| persubject_concat | whisper_embedding | 0.723 (500 ms; -2%) | **0.734 (300 ms)** | 0.553 (400 ms; -25%) | 0.719 (300 ms; -2%) |
-| persubject_concat | word_embedding | 0.751 (400 ms; -6%) | **0.803 (300 ms)** | 0.571 (100 ms; -29%) | 0.799 (400 ms; -1%) |
-| supersubject | content_noncontent | 0.717 (400 ms; -3%) | **0.743 (100 ms)** | 0.547 (100 ms; -26%) | 0.718 (200 ms; -3%) |
-| supersubject | gpt_surprise_multiclass | 0.643 (300 ms; -3%) | **0.664 (200 ms)** | 0.534 (-100 ms; -20%) | 0.656 (300 ms; -1%) |
-| supersubject | iu_boundary | 0.881 (500 ms; -2%) | **0.896 (100 ms)** | 0.849 (300 ms; -5%) | 0.893 (0 ms; 0%) |
-| supersubject | pos | 0.682 (300 ms; -5%) | **0.719 (300 ms)** | 0.543 (200 ms; -24%) | 0.711 (400 ms; -1%) |
-| supersubject | sentence_onset | 0.917 (300 ms; -1%) | 0.926 (500 ms; 0%) | 0.892 (500 ms; -4%) | **0.928 (500 ms)** |
-| supersubject | volume_level | 0.133 (1000 ms; -83%) | **0.800 (200 ms)** | 0.099 (-1000 ms; -88%) | 0.798 (300 ms; 0%) |
-| supersubject | whisper_embedding | 0.725 (400 ms; -1%) | **0.731 (300 ms)** | 0.553 (400 ms; -24%) | 0.724 (300 ms; -1%) |
-| supersubject | word_embedding | 0.752 (400 ms; -6%) | **0.800 (500 ms)** | 0.571 (100 ms; -29%) | 0.798 (300 ms; 0%) |
+| persubject_concat | content_noncontent | 0.717 (400 ms; -4%) | **0.747 (100 ms)** | 0.713 (400 ms; -5%) | 0.715 (200 ms; -4%) |
+| persubject_concat | gpt_surprise_multiclass | 0.643 (300 ms; -3%) | **0.663 (200 ms)** | 0.642 (200 ms; -3%) | 0.655 (300 ms; -1%) |
+| persubject_concat | iu_boundary | 0.881 (500 ms; -3%) | **0.904 (0 ms)** | 0.880 (200 ms; -3%) | 0.893 (0 ms; -1%) |
+| persubject_concat | pos | 0.681 (300 ms; -6%) | **0.724 (300 ms)** | 0.691 (500 ms; -4%) | 0.710 (400 ms; -2%) |
+| persubject_concat | sentence_onset | 0.917 (300 ms; -1%) | 0.928 (200 ms; 0%) | 0.914 (500 ms; -2%) | **0.928 (500 ms)** |
+| persubject_concat | volume_level | 0.739 (500 ms; -9%) | **0.808 (200 ms)** | 0.743 (500 ms; -8%) | 0.799 (300 ms; -1%) |
+| persubject_concat | whisper_embedding | 0.723 (500 ms; -2%) | **0.734 (300 ms)** | 0.707 (300 ms; -4%) | 0.719 (300 ms; -2%) |
+| persubject_concat | word_embedding | 0.751 (400 ms; -6%) | **0.803 (300 ms)** | 0.756 (400 ms; -6%) | 0.799 (400 ms; -1%) |
+| supersubject | content_noncontent | 0.717 (400 ms; -3%) | **0.743 (100 ms)** | 0.713 (400 ms; -4%) | 0.718 (200 ms; -3%) |
+| supersubject | gpt_surprise_multiclass | 0.643 (300 ms; -3%) | **0.664 (200 ms)** | 0.642 (200 ms; -3%) | 0.656 (300 ms; -1%) |
+| supersubject | iu_boundary | 0.881 (500 ms; -2%) | **0.896 (100 ms)** | 0.880 (200 ms; -2%) | 0.893 (0 ms; 0%) |
+| supersubject | pos | 0.682 (300 ms; -5%) | **0.719 (300 ms)** | 0.691 (500 ms; -4%) | 0.711 (400 ms; -1%) |
+| supersubject | sentence_onset | 0.917 (300 ms; -1%) | 0.926 (500 ms; 0%) | 0.914 (500 ms; -2%) | **0.928 (500 ms)** |
+| supersubject | volume_level | 0.741 (500 ms; -7%) | **0.800 (200 ms)** | 0.743 (500 ms; -7%) | 0.798 (300 ms; 0%) |
+| supersubject | whisper_embedding | 0.725 (400 ms; -1%) | **0.731 (300 ms)** | 0.707 (300 ms; -3%) | 0.724 (300 ms; -1%) |
+| supersubject | word_embedding | 0.752 (400 ms; -6%) | **0.800 (500 ms)** | 0.756 (400 ms; -5%) | 0.798 (300 ms; 0%) |
 
 Meta UBM was pretrained on this Podcast dataset, so its Podcast scores are not held-out scores.
 DIVER-1.5 was not pretrained on this dataset.
 
-## Known Issue: Random Init With Chunked Preprocessing
+## Random Init With Chunked Preprocessing (Fixed)
 
 With chunked preprocessing, `build_preprocessed_chunks` (`utils/dataset.py`) calls the
 preprocessing functions once per chunk. `foundation_feature_cache` builds the encoder at every
 call, and `_randomly_initialize_model` (`utils/model_utils.py`) draws new weights each time. The
-seed is set once per lag, before the chunk loop. A random-init run with N chunks thus uses N
+seed was set once per lag, before the chunk loop. A random-init run with N chunks thus used N
 different random encoders, one per contiguous block of rows. The folds are also contiguous, so the
-probe is trained and tested on features from different encoders. Pretrained runs load the same
-weights in every chunk and are not affected.
+probe was trained and tested on features from different encoders. Pretrained runs load the same
+weights in every chunk and were not affected. The configs of pull request #39 that use chunks with
+`random_init: true` (`volume_level`) have the same behaviour.
 
-This was found by code reading and from the pattern below; a run has not confirmed it yet. The
-table compares the best-lag score of DIVER-1.5 random init on this page with an earlier run
-without chunks (December 2026, dataset version 1.0.2 with a sub-01 rescaling, gradient-trained
-single linear layer, whole-split scoring, `supersubject`, fold mean over 5 folds, one run each).
-The earlier run differs in more than the chunk setting.
+Fix: `build_preprocessed_chunks` now saves the NumPy and PyTorch random states before the chunk
+loop and restores them at the start of every chunk. All chunks of one lag then use the same random
+encoder.
 
-| task | chunks (this page) | DIVER-1.5 random init, earlier run, no chunks | DIVER-1.5 random init, this page |
-| --- | --- | --- | --- |
-| content_noncontent | 6 | 0.720 | 0.547 |
-| gpt_surprise_multiclass | 6 | 0.647 | 0.534 |
-| pos | 6 | 0.695 | 0.543 |
-| whisper_embedding | 6 | 0.788 | 0.553 |
-| word_embedding | 6 | 0.764 | 0.571 |
-| sentence_onset | 3 | 0.920 | 0.892 |
-| iu_boundary | 2 | 0.878 | 0.849 |
-| volume_level | 24 | 0.043 | 0.099 |
+The 18 affected conditions were rerun with the fix (2026-12-28). The table shows the best-lag
+score (fold mean over 5 folds, whole test split, one run, seed 42) before and after the fix. The
+summary table and `benchmark-results/exact_probe_2026-12/` hold the values after the fix.
 
-Affected values on this page: all 16 DIVER-1.5 random-init entries of the summary table, the 2
-Meta UBM random-init `volume_level` entries (5 chunks), and the random-init columns of the
-sub-01 and penalty-grid checks below. The Meta UBM random-init entries of the other 7 tasks ran
-without chunks.
+| encoder (random init) | task | chunks | supersubject, before | supersubject, after | persubject_concat, before | persubject_concat, after |
+| --- | --- | --- | --- | --- | --- | --- |
+| DIVER-1.5 | content_noncontent | 6 | 0.547 | 0.713 | 0.548 | 0.713 |
+| DIVER-1.5 | gpt_surprise_multiclass | 6 | 0.534 | 0.642 | 0.534 | 0.642 |
+| DIVER-1.5 | pos | 6 | 0.543 | 0.691 | 0.543 | 0.691 |
+| DIVER-1.5 | whisper_embedding | 6 | 0.553 | 0.707 | 0.553 | 0.707 |
+| DIVER-1.5 | word_embedding | 6 | 0.571 | 0.756 | 0.571 | 0.756 |
+| DIVER-1.5 | sentence_onset | 3 | 0.892 | 0.914 | 0.892 | 0.914 |
+| DIVER-1.5 | iu_boundary | 2 | 0.849 | 0.880 | 0.849 | 0.880 |
+| DIVER-1.5 | volume_level | 24 | 0.099 | 0.743 | 0.099 | 0.743 |
+| Meta UBM | volume_level | 5 | 0.133 | 0.741 | 0.133 | 0.739 |
+
+The Meta UBM random-init entries of the other 7 tasks ran without chunks and were not rerun.
+A DIVER-1.5 `word_embedding` job without chunks ran out of GPU memory in the probe on an 80-GB
+GPU, so the rerun keeps the chunks.
 
 ## Known Issue: sub-01 Scale
 
@@ -115,19 +120,18 @@ UBM scales each channel (`universal_brain_robust_scale`).
 A limited check measured the effect of a sub-01 rescaling in the loader. It covers only DIVER-1.5,
 `word_embedding`, `supersubject`, lags 0 to 300 ms, one run each (fold-mean ROC-AUC):
 
-| lag | DIVER-1.5, no rescaling (this page) | DIVER-1.5, sub-01 rescaled | DIVER-1.5 random init, no rescaling (this page) | DIVER-1.5 random init, sub-01 rescaled |
-| --- | --- | --- | --- | --- |
-| 0 ms | 0.7825 | 0.7903 | 0.5626 | 0.5615 |
-| 100 ms | 0.7888 | 0.7958 | 0.5705 | 0.5690 |
-| 200 ms | 0.7977 | 0.8029 | 0.5676 | 0.5664 |
-| 300 ms | 0.7984 | 0.8027 | 0.5674 | 0.5637 |
+| lag | DIVER-1.5, no rescaling (this page) | DIVER-1.5, sub-01 rescaled |
+| --- | --- | --- |
+| 0 ms | 0.7825 | 0.7903 |
+| 100 ms | 0.7888 | 0.7958 |
+| 200 ms | 0.7977 | 0.8029 |
+| 300 ms | 0.7984 | 0.8027 |
 
 The differences between Meta UBM and DIVER-1.5 in the summary table are of the same size on
-several tasks. Other tasks, other lags, `persubject_concat` and Meta UBM were not checked.
-
-A second limited check used a wider penalty grid (10^-10 to 10^4, 29 values) for DIVER-1.5 random
-init, `word_embedding`, `supersubject`, lags 0 to 300 ms. The ROC-AUC was the same to 4 decimals at
-all 4 lags. Other tasks and conditions were not checked with the wider grid.
+several tasks. Other tasks, other lags, `persubject_concat` and Meta UBM were not checked. The
+same check and a check of a wider penalty grid were also made for DIVER-1.5 random init, but with
+the runs that had a different random encoder per chunk. Those values are not reported, and the
+two checks were not repeated after the fix.
 
 ## Source Files
 

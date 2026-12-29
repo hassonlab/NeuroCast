@@ -21,7 +21,7 @@ task_config:
   data_params:
     channel_reg_ex: null
     chunked_preprocessing:
-      cache_dir: /tmp/podcast-chunks-20092312.9cYwNa
+      cache_dir: /tmp/podcast-chunks-20906255.yCpPwf
       enabled: true
       num_chunks: 6
     data_root: data
@@ -310,4 +310,4 @@ training_params:
   use_lr_scheduler: false
   visualize_fold_distribution: false
   weight_decay: 1.0e-05
-trial_name: p39_rd15_content_noncontent
+trial_name: sf_rd15_content_noncontent
