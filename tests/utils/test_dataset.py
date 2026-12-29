@@ -524,6 +524,35 @@ class TestRawNeuralDataset:
         finally:
             chunk_store.cleanup()
 
+    def test_chunked_preprocessing_gives_each_chunk_the_same_random_state(
+        self, mock_raw, task_df_in_bounds, tmp_path
+    ):
+        """A randomly initialised layer built per chunk has the same weights in every chunk."""
+        weights = []
+
+        def random_layer(data, params):
+            weights.append(torch.nn.Linear(4, 4).weight.detach().clone())
+            return data
+
+        ds = RawNeuralDataset(
+            [mock_raw],
+            task_df_in_bounds,
+            0.5,
+            preprocessing_fns=[random_layer],
+        )
+        torch.manual_seed(0)
+        expected = torch.nn.Linear(4, 4).weight.detach().clone()
+        torch.manual_seed(0)
+        chunk_store = ds.build_preprocessed_chunks(
+            0, num_chunks=2, cache_dir=str(tmp_path)
+        )
+        try:
+            assert len(weights) == 2
+            torch.testing.assert_close(weights[0], expected)
+            torch.testing.assert_close(weights[1], expected)
+        finally:
+            chunk_store.cleanup()
+
     def test_chunk_cleanup_removes_files(self, mock_raw, task_df_in_bounds, tmp_path):
         ds = RawNeuralDataset([mock_raw], task_df_in_bounds, 0.5)
         chunk_store = ds.build_preprocessed_chunks(

@@ -67,6 +67,21 @@ def _apply_preprocessing(data, preprocessing_fns, preprocessor_params, **context
     return data
 
 
+def _capture_rng_state():
+    """Return the current NumPy and PyTorch (CPU and CUDA) random states."""
+    cuda_state = torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None
+    return np.random.get_state(), torch.get_rng_state(), cuda_state
+
+
+def _restore_rng_state(state) -> None:
+    """Set the NumPy and PyTorch random states captured by _capture_rng_state."""
+    numpy_state, torch_state, cuda_state = state
+    np.random.set_state(numpy_state)
+    torch.set_rng_state(torch_state)
+    if cuda_state is not None:
+        torch.cuda.set_rng_state_all(cuda_state)
+
+
 class RawNeuralDataset:
     """
     Stores raw electrode arrays and word onset indices to provide fast lag-based
@@ -297,10 +312,15 @@ class RawNeuralDataset:
         chunk_paths = []
         chunk_row_positions = []
         all_targets = self._targets_to_numpy(selected_rows_df)
+        # Every chunk starts from the same random state. A preprocessor that draws
+        # random numbers (for example a randomly initialised foundation encoder,
+        # which is rebuilt for each chunk) then gives the same result in every chunk.
+        rng_state = _capture_rng_state()
         try:
             for chunk_idx, start in enumerate(
                 range(0, len(selected_rows_df), chunk_size)
             ):
+                _restore_rng_state(rng_state)
                 stop = min(start + chunk_size, len(selected_rows_df))
                 row_positions = np.arange(start, stop, dtype=np.int64)
                 chunk_rows_df = selected_rows_df.iloc[row_positions]
