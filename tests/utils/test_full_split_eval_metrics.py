@@ -62,5 +62,5 @@ def test_single_class_batches_no_longer_score_half():
     assert _evaluate(scores, y, full_split=True)["roc_auc"] == 1.0
 
 
-def test_default_is_unchanged():
-    assert TrainingParams().eval_metrics_over_full_split is False
+def test_default_scores_full_split():
+    assert TrainingParams().eval_metrics_over_full_split is True

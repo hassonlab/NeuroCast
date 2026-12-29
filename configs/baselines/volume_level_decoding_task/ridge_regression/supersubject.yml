@@ -10,7 +10,7 @@ task_config:
     window_width: 1.0
     preprocessing_fn_name: window_average_neural_data
     preprocessor_params:
-      num_average_samples: 16
+      num_average_samples: null  # whole-window mean per electrode
   task_specific_config:
     audio_path: stimuli/podcast.wav
     cutoff_hz: 8.0
@@ -23,8 +23,8 @@ training_params:
   batch_size: 512
   n_folds: 5
   min_lag: -1000
-  max_lag: 1250
-  lag_step_size: 250
+  max_lag: 1100
+  lag_step_size: 100
   losses:
   - mse
   loss_weights:
@@ -39,10 +39,7 @@ training_params:
   weight_decay: 0.001
   learning_rate: 0.05
 model_spec:
-  constructor_name: 'torch_linear_model'
+  constructor_name: exact_linear_probe
   params:
     output_dim: 1
-    num_timepoints: 6
-    bias: true
-    activation: linear
 trial_name: ridge_regression_volume_level_supersubject

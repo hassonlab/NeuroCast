@@ -474,3 +474,33 @@ def test_run_benchmark_combines_split_run_results(
 def test_run_benchmark_requires_experiment_config():
     with pytest.raises(TypeError, match="ExperimentConfig"):
         main.run_benchmark({})
+
+
+def test_claim_run_dirs_adds_suffix_when_name_is_taken(tmp_path):
+    output_root = tmp_path / "results"
+    checkpoint_root = tmp_path / "checkpoints"
+
+    first = main._claim_run_dirs("trial_2026", str(output_root), str(checkpoint_root))
+    second = main._claim_run_dirs("trial_2026", str(output_root), str(checkpoint_root))
+
+    assert first == (
+        str(output_root / "trial_2026"),
+        str(checkpoint_root / "trial_2026"),
+    )
+    assert second == (
+        str(output_root / "trial_2026_1"),
+        str(checkpoint_root / "trial_2026_1"),
+    )
+
+
+def test_claim_run_dirs_skips_names_taken_in_checkpoint_root(tmp_path):
+    output_root = tmp_path / "results"
+    checkpoint_root = tmp_path / "checkpoints"
+    (checkpoint_root / "trial_2026").mkdir(parents=True)
+
+    output_dir, checkpoint_dir = main._claim_run_dirs(
+        "trial_2026", str(output_root), str(checkpoint_root)
+    )
+
+    assert output_dir == str(output_root / "trial_2026_1")
+    assert checkpoint_dir == str(checkpoint_root / "trial_2026_1")

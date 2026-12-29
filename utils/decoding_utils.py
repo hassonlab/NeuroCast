@@ -12,7 +12,6 @@ import torch
 import torch.optim as optim
 import torch.optim.lr_scheduler as lr_scheduler
 import torch.nn as nn
-from torch.utils.data import DataLoader
 from mup import MuAdamW
 
 # Optional TensorBoard support
@@ -29,7 +28,7 @@ from tqdm import tqdm
 import mne
 
 from utils import data_utils
-from utils.dataset import NeuralDictDataset
+from utils.dataset import InMemoryLagData
 from core.config import TrainingParams, TaskConfig, ModelSpec
 from utils.fold_utils import get_sequential_folds, get_zero_shot_folds
 from utils.model_utils import build_model_from_spec
@@ -165,7 +164,12 @@ def validate_early_stopping_config(training_params: TrainingParams):
     Raises:
         ValueError: If early stopping metric is not in available metrics
     """
-    available_metrics = [training_params.loss_name] + training_params.metrics
+    losses = (
+        [training_params.loss_name]
+        if training_params.loss_name
+        else list(training_params.losses)
+    )
+    available_metrics = losses + list(training_params.metrics)
 
     if training_params.early_stopping_metric not in available_metrics:
         raise ValueError(
@@ -428,30 +432,83 @@ def _normalize_full_targets(Y, tr_idx, va_idx, te_idx, training_params: Training
     return normalized
 
 
+class InputStandardizer(nn.Module):
+    """Wrap a model so its neural input is z-scored per channel with fixed statistics."""
+
+    def __init__(self, model: nn.Module, mean: torch.Tensor, std: torch.Tensor):
+        super().__init__()
+        self.model = model
+        self.register_buffer("input_mean", mean)
+        self.register_buffer("input_std", std)
+
+    def forward(self, x, **kwargs):
+        return self.model((x - self.input_mean) / self.input_std, **kwargs)
+
+
+def _fold_input_normalization_stats(lag_data, tr_idx, fold: int):
+    """Per-channel mean and std of the training rows, broadcastable to one input batch."""
+    cache_key = ("input_normalization", fold)
+    cache = getattr(lag_data, "cache", None)
+    if cache is not None and cache_key in cache:
+        return cache[cache_key]
+
+    is_train = np.zeros(len(lag_data.targets), dtype=bool)
+    is_train[np.asarray(tr_idx, dtype=np.int64)] = True
+    total = total_sq = None
+    count = 0
+    num_dims = None
+    for block_idx in range(lag_data.num_feature_blocks):
+        rows, features = lag_data.feature_block(block_idx)
+        features = features[torch.as_tensor(is_train[rows])]
+        if len(features) == 0:
+            continue
+        if features.dim() < 2:
+            raise ValueError("normalize_inputs needs features with a channel axis (axis 1).")
+        num_dims = features.dim()
+        features = features.double().transpose(0, 1).reshape(features.shape[1], -1)
+        block_sum = features.sum(dim=1)
+        block_sq = (features * features).sum(dim=1)
+        total = block_sum if total is None else total + block_sum
+        total_sq = block_sq if total_sq is None else total_sq + block_sq
+        count += features.shape[1]
+    if count == 0:
+        raise ValueError("No training rows to compute input normalization statistics.")
+
+    mean = total / count
+    std = (total_sq / count - mean * mean).clamp_min(0).sqrt()
+    std = torch.where(std > 0, std, torch.ones_like(std))
+    shape = (1, -1, *([1] * (num_dims - 2)))
+    stats = (mean.float().reshape(shape), std.float().reshape(shape))
+    if cache is not None:
+        cache[cache_key] = stats
+    return stats
+
+
 def _build_fold_loaders(
-    neural_data,
-    data_df,
+    lag_data,
     task_config: TaskConfig,
     split_indices,
     target_splits,
     training_params: TrainingParams,
+    fold: int,
 ):
-    input_fields = task_config.task_specific_config.input_fields
-    extra_inputs = {
-        phase: data_utils.df_columns_to_tensors(data_df, input_fields, indices)
-        for phase, indices in split_indices.items()
-    }
-    datasets = {
-        phase: NeuralDictDataset(
-            neural_data[indices], extra_inputs[phase], target_splits[phase]
-        )
-        for phase, indices in split_indices.items()
-    }
+    """Build train/val/test loaders from in-memory or chunked lag data."""
+    train_targets = target_splits["train"]
+    full_targets = torch.empty(
+        (len(lag_data.targets), *train_targets.shape[1:]), dtype=train_targets.dtype
+    )
+    for phase, indices in split_indices.items():
+        full_targets[_as_index_tensor(indices)] = target_splits[phase]
     return {
-        phase: DataLoader(
-            ds, batch_size=training_params.batch_size, shuffle=(phase == "train")
+        phase: lag_data.get_loader(
+            indices,
+            task_config,
+            full_targets,
+            training_params.batch_size,
+            shuffle=(phase == "train"),
+            seed=training_params.random_seed + fold * 9173,
         )
-        for phase, ds in datasets.items()
+        for phase, indices in split_indices.items()
     }
 
 
@@ -522,20 +579,6 @@ def _step_scheduler_after_optimizer_update(scheduler):
 def _step_scheduler_after_validation(scheduler, metric_value):
     if isinstance(scheduler, lr_scheduler.ReduceLROnPlateau):
         scheduler.step(metric_value)
-
-
-def _build_model_optimizer_scheduler(
-    model_spec,
-    lag,
-    fold,
-    loaders,
-    training_params,
-    device,
-):
-    model = build_model_from_spec(model_spec, lag=lag, fold=fold).to(device)
-    optimizer = _create_optimizer(model, training_params)
-    scheduler = _create_training_scheduler(optimizer, loaders, training_params)
-    return model, optimizer, scheduler
 
 
 def _create_training_history(metric_names):
@@ -831,6 +874,77 @@ def _train_fold(
     return history, test_mets, best_epoch
 
 
+def _fit_exact_fold(
+    model,
+    lag_data,
+    fold_indices,
+    fold_position,
+    target_splits,
+    loaders,
+    model_path,
+    training_params,
+    all_fns,
+    metric_names,
+    model_params,
+    device,
+):
+    """Fit a model with a closed-form `fit_exact` and score it like a trained fold.
+
+    The model selects its own regularization on the validation split; the fitted
+    model is then checkpointed and evaluated through the normal loaders so its
+    metrics and predictions match the gradient-trained path.
+    """
+
+    def score(outputs, targets):
+        result = compute_all_metrics(outputs, targets, all_fns, model_params)
+        result["loss"] = float(
+            torch.as_tensor(compute_loss(outputs, targets, training_params, all_fns))
+            .mean()
+            .item()
+        )
+        return result
+
+    start = time.time()
+    fit = model.fit_exact(
+        lag_data,
+        fold_indices,
+        fold_position,
+        target_splits,
+        training_params,
+        score,
+        device,
+    )
+    _save_checkpoint(model, model_path)
+    selected = training_params.early_stopping_metric
+    print(
+        f"Exact fit: regularization {fit['regularization']:.4g} selected by "
+        f"val {selected} {fit['val_scores'][fit['best_index']][selected]:.4f} "
+        f"({time.time() - start:.1f}s: "
+        + ", ".join(f"{step} {secs:.1f}s" for step, secs in fit["timings"].items())
+        + ")"
+    )
+
+    history = _create_training_history(metric_names)
+    phase_mets = {
+        phase: _run_epoch(
+            model,
+            loaders[phase],
+            device,
+            training_params,
+            all_fns,
+            metric_names,
+            model_params,
+        )
+        for phase in ("train", "val", "test")
+    }
+    _append_epoch_metrics(history, phase_mets["train"], phase_mets["val"])
+    history["num_epochs"] = 1
+    history["regularization"] = fit["regularization"]
+    history["regularization_grid"] = fit["regularizations"]
+    history["regularization_val_scores"] = fit["val_scores"]
+    return history, phase_mets["test"], 0
+
+
 def _record_fold_results(cv_results, history, test_mets, metric_names, best_epoch):
     conf_matrices = {}
     for name in metric_names:
@@ -1059,9 +1173,7 @@ def _print_main_cv_summary(cv_results, metric_names, conf_matrices, embedding_me
 
 
 def train_decoding_model(
-    neural_data: torch.Tensor,
-    Y: torch.Tensor,
-    data_df: pd.DataFrame,
+    lag_data,
     model_spec: ModelSpec,
     task_name: str,
     task_config: TaskConfig,
@@ -1071,14 +1183,18 @@ def train_decoding_model(
     plot_results: bool = False,
     write_to_tensorboard: bool = False,
     tensorboard_dir: str = "event_logs",
-    subject_channel_counts: list[int] = None,
 ):
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     if not model_spec.constructor_name:
         raise ValueError("model_spec.constructor_name is required for neural training")
+
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     os.makedirs(checkpoint_dir, exist_ok=True)
 
-    fold_indices = _get_fold_indices(neural_data, data_df, task_config, training_params)
+    Y = lag_data.targets
+    data_df = lag_data.data_df
+    fold_indices = _get_fold_indices_for_length(
+        len(Y), data_df, task_config, training_params
+    )
     fold_indices, fold_nums = _select_requested_folds(fold_indices, training_params)
     _maybe_visualize_fold_distribution(Y, fold_indices, task_name, lag, training_params)
 
@@ -1095,8 +1211,11 @@ def train_decoding_model(
     prediction_records = []
     conf_matrices = {}
 
-    for fold, (tr_idx, va_idx, te_idx) in zip(fold_nums, fold_indices):
+    for fold_position, (fold, (tr_idx, va_idx, te_idx)) in enumerate(
+        zip(fold_nums, fold_indices)
+    ):
         cv_results["fold_nums"].append(fold)
+
         model_path = os.path.join(checkpoint_dir, f"best_model_fold{fold}.pt")
         writer = _create_tensorboard_writer(
             write_to_tensorboard, tensorboard_dir, lag, fold
@@ -1110,38 +1229,55 @@ def train_decoding_model(
             target_splits, training_params, fold
         )
         loaders = _build_fold_loaders(
-            neural_data,
-            data_df,
+            lag_data,
             task_config,
             split_indices,
             target_splits,
             training_params,
+            fold,
         )
 
-        model, optimizer, scheduler = _build_model_optimizer_scheduler(
-            model_spec,
-            lag,
-            fold,
-            loaders,
-            training_params,
-            device,
-        )
-
-        history, test_mets, best_epoch = _train_fold(
-            model,
-            loaders,
-            optimizer,
-            scheduler,
-            model_path,
-            lag,
-            fold,
-            training_params,
-            all_fns,
-            metric_names,
-            model_spec.params,
-            device,
-            writer,
-        )
+        model = build_model_from_spec(model_spec, lag=lag, fold=fold)
+        if training_params.normalize_inputs and not hasattr(model, "fit_exact"):
+            input_mean, input_std = _fold_input_normalization_stats(lag_data, tr_idx, fold)
+            model = InputStandardizer(model, input_mean, input_std)
+        model = model.to(device)
+        if hasattr(model, "fit_exact"):
+            history, test_mets, best_epoch = _fit_exact_fold(
+                model,
+                lag_data,
+                fold_indices,
+                fold_position,
+                target_splits,
+                loaders,
+                model_path,
+                training_params,
+                all_fns,
+                metric_names,
+                model_spec.params,
+                device,
+            )
+            cv_results.setdefault("regularization", []).append(
+                history["regularization"]
+            )
+        else:
+            optimizer = _create_optimizer(model, training_params)
+            scheduler = _create_training_scheduler(optimizer, loaders, training_params)
+            history, test_mets, best_epoch = _train_fold(
+                model,
+                loaders,
+                optimizer,
+                scheduler,
+                model_path,
+                lag,
+                fold,
+                training_params,
+                all_fns,
+                metric_names,
+                model_spec.params,
+                device,
+                writer,
+            )
         fold_conf_matrices = _record_fold_results(
             cv_results, history, test_mets, metric_names, best_epoch
         )
@@ -1168,147 +1304,6 @@ def train_decoding_model(
                     loaders["test"],
                     device,
                     data_df,
-                    Y,
-                    te_idx,
-                    fold,
-                    _fold_target_normalization_stats(
-                        Y, tr_idx, training_params
-                    ),
-                )
-            )
-
-        models.append(model)
-        histories.append(history)
-
-        if plot_results:
-            plot_training_history(history, fold=fold)
-
-    _print_main_cv_summary(cv_results, metric_names, conf_matrices, embedding_metrics)
-
-    if plot_results:
-        plot_cv_results(cv_results)
-
-    return models, histories, cv_results, prediction_records
-
-
-def train_decoding_model_chunked(
-    chunk_store,
-    model_spec: ModelSpec,
-    task_name: str,
-    task_config: TaskConfig,
-    lag: int,
-    training_params: TrainingParams,
-    checkpoint_dir: str,
-    plot_results: bool = False,
-    write_to_tensorboard: bool = False,
-    tensorboard_dir: str = "event_logs",
-):
-    if not model_spec.constructor_name:
-        raise ValueError("model_spec.constructor_name is required for neural training")
-
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    os.makedirs(checkpoint_dir, exist_ok=True)
-
-    Y = chunk_store.targets
-    fold_indices = _get_fold_indices_for_length(
-        len(Y), chunk_store.data_df, task_config, training_params
-    )
-    fold_indices, fold_nums = _select_requested_folds(fold_indices, training_params)
-    _maybe_visualize_fold_distribution(Y, fold_indices, task_name, lag, training_params)
-
-    all_fns = setup_metrics_and_loss(training_params)
-    metric_names = all_fns.keys()
-    cv_results, embedding_metrics = _init_cv_results(
-        metric_names,
-        task_name,
-        training_params,
-        include_embedding_metrics=True,
-    )
-
-    models, histories = [], []
-    prediction_records = []
-    conf_matrices = {}
-
-    for fold, (tr_idx, va_idx, te_idx) in zip(fold_nums, fold_indices):
-        cv_results["fold_nums"].append(fold)
-
-        model_path = os.path.join(checkpoint_dir, f"best_model_fold{fold}.pt")
-        writer = _create_tensorboard_writer(
-            write_to_tensorboard, tensorboard_dir, lag, fold
-        )
-
-        split_indices = {"train": tr_idx, "val": va_idx, "test": te_idx}
-        target_splits = _normalize_fold_targets(
-            Y, tr_idx, va_idx, te_idx, training_params
-        )
-        target_splits = _maybe_shuffle_training_targets(
-            target_splits, training_params, fold
-        )
-        full_targets = torch.empty_like(Y)
-        for phase, indices in split_indices.items():
-            full_targets[_as_index_tensor(indices)] = target_splits[phase]
-        loaders = {
-            phase: chunk_store.get_loader(
-                indices,
-                task_config,
-                full_targets,
-                training_params.batch_size,
-                shuffle=(phase == "train"),
-                seed=training_params.random_seed + fold * 9173,
-            )
-            for phase, indices in split_indices.items()
-        }
-
-        model, optimizer, scheduler = _build_model_optimizer_scheduler(
-            model_spec,
-            lag,
-            fold,
-            loaders,
-            training_params,
-            device,
-        )
-
-        history, test_mets, best_epoch = _train_fold(
-            model,
-            loaders,
-            optimizer,
-            scheduler,
-            model_path,
-            lag,
-            fold,
-            training_params,
-            all_fns,
-            metric_names,
-            model_spec.params,
-            device,
-            writer,
-        )
-        fold_conf_matrices = _record_fold_results(
-            cv_results, history, test_mets, metric_names, best_epoch
-        )
-        if fold_conf_matrices:
-            conf_matrices = fold_conf_matrices
-
-        _log_fold_tensorboard_results(writer, test_mets, fold)
-        _maybe_compute_word_embedding_metrics(
-            cv_results,
-            embedding_metrics,
-            loaders,
-            model,
-            device,
-            chunk_store.data_df,
-            task_config,
-            tr_idx,
-            te_idx,
-            training_params,
-        )
-        if training_params.save_test_predictions:
-            prediction_records.append(
-                _prediction_record(
-                    model,
-                    loaders["test"],
-                    device,
-                    chunk_store.data_df,
                     Y,
                     te_idx,
                     fold,
@@ -1528,7 +1523,7 @@ def run_training_over_lags(
                 f"{len(store.data_df)}, chunks: {len(store.chunk_paths)}"
             )
             return store
-        return raw_dataset.get_data_for_lag(lag)
+        return InMemoryLagData(*raw_dataset.get_data_for_lag(lag))
 
     for lag in lags:
         if not repeated_run and "lags" in existing_df and lag in existing_df["lags"].tolist():
@@ -1591,26 +1586,9 @@ def run_training_over_lags(
                     )
 
                 try:
-                    if use_chunks:
-                        models, histories, cv_results, prediction_records = (
-                            train_decoding_model_chunked(
-                                prepared,
-                                model_spec,
-                                task_name,
-                                task_config,
-                                lag,
-                                training_params=repetition_training_params,
-                                checkpoint_dir=repetition_checkpoint_dir,
-                                write_to_tensorboard=write_to_tensorboard,
-                                tensorboard_dir=repetition_tensorboard_dir,
-                            )
-                        )
-                    else:
-                        neural_tensor, targets_tensor, data_df, channel_counts = prepared
-                        models, histories, cv_results, prediction_records = train_decoding_model(
-                            neural_tensor,
-                            targets_tensor,
-                            data_df,
+                    models, histories, cv_results, prediction_records = (
+                        train_decoding_model(
+                            prepared,
                             model_spec,
                             task_name,
                             task_config,
@@ -1619,8 +1597,8 @@ def run_training_over_lags(
                             checkpoint_dir=repetition_checkpoint_dir,
                             write_to_tensorboard=write_to_tensorboard,
                             tensorboard_dir=repetition_tensorboard_dir,
-                            subject_channel_counts=channel_counts,
                         )
+                    )
 
                     if training_params.save_test_predictions:
                         _write_prediction_artifact(
@@ -1644,10 +1622,10 @@ def run_training_over_lags(
                     if repeated_run:
                         _write_null_summary(existing_df, output_dir)
                 finally:
-                    if preprocessor_random_init and use_chunks:
+                    if preprocessor_random_init:
                         prepared.cleanup()
         finally:
-            if reusable_prepared is not None and use_chunks:
+            if reusable_prepared is not None:
                 reusable_prepared.cleanup()
 
         # Do not retain fold models and lag-sized tensors while preprocessing the

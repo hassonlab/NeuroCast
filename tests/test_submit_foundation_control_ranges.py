@@ -19,17 +19,17 @@ def test_command_submits_one_repetition_as_an_ordinary_lag_range():
     assert "--training_params.lag=null" in command
     assert "--training_params.min_lag=-1000" in command
     assert "--training_params.max_lag=0" in command
-    assert "--training_params.lag_step_size=500" in command
+    assert "--training_params.lag_step_size=100" in command
     assert "-p" in command
     assert "debug" in command
 
 
-def test_matrix_selects_supersubject_and_nine_subjects_without_llm_decoding():
+def test_matrix_selects_supersubject_and_nine_subjects_of_reported_tasks():
     configs = eligible_control_configs(
         Path("configs/controls/foundation_random_init")
     )
 
-    assert len(configs) == 300
-    assert not any("llm_decoding" in config.name for config in configs)
+    assert len(configs) == 270
+    assert not any("llm_embedding_pretraining" in config.name for config in configs)
     assert not any("persubject_concat" in config.name for config in configs)
     assert sum("word_embedding" in config.name for config in configs) == 30

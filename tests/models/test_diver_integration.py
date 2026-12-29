@@ -243,6 +243,61 @@ class TestDIVERDecoderFeatureCache:
         torch.testing.assert_close(direct, split)
 
 
+class MockPatchTokenDiverModel(nn.Module):
+    """Returns fixed [batch, channels, patches, d_model] tokens and flattens them."""
+
+    def __init__(self, tokens):
+        super().__init__()
+        self.tokens = tokens
+
+    def backbone(self, x, **kwargs):
+        return x
+
+    def feature_extraction_func(self, x, data_info_list=None):
+        return self.tokens
+
+    def ft_model_input_adapter(self, x, data_info_list=None):
+        return x.flatten(start_dim=1)
+
+
+class TestDIVERTemporalPooling:
+    """Test optional pooling of cached DIVER features over the patch (time) axis."""
+
+    tokens = torch.randn(2, 3, 10, 4)
+
+    def _encode(self, temporal_patches_to_keep):
+        decoder = DIVERDecoder(
+            MockPatchTokenDiverModel(self.tokens),
+            temporal_patches_to_keep=temporal_patches_to_keep,
+        )
+        return decoder.encode_features(torch.zeros(2, 3, 500))
+
+    def test_default_keeps_every_patch(self):
+        torch.testing.assert_close(self._encode(None), self.tokens.flatten(1))
+
+    def test_one_bin_is_the_mean_over_patches(self):
+        features = self._encode(1)
+        assert features.shape == (2, 3 * 4)
+        torch.testing.assert_close(features, self.tokens.mean(dim=2).flatten(1))
+
+    def test_bins_keep_channel_and_feature_layout(self):
+        features = self._encode(2).reshape(2, 3, 2, 4)
+        torch.testing.assert_close(features[:, :, 0], self.tokens[:, :, :5].mean(2))
+        torch.testing.assert_close(features[:, :, 1], self.tokens[:, :, 5:].mean(2))
+
+    def test_rejects_fewer_than_one_bin(self):
+        with pytest.raises(ValueError):
+            DIVERDecoder(MockPatchTokenDiverModel(self.tokens), temporal_patches_to_keep=0)
+
+    def test_constructor_requires_feature_cache(self):
+        from models.diver.integration import create_diver_finetuning_model
+
+        with pytest.raises(ValueError, match="feature_cache"):
+            create_diver_finetuning_model(
+                {"temporal_patches_to_keep": 1, "feature_cache": False}
+            )
+
+
 class TestCreateDataInfoList:
     """Test the create_data_info_list helper function."""
 

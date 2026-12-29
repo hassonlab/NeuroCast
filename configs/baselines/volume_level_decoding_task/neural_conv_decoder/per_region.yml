@@ -32,10 +32,11 @@ task_config:
     window_size: 200.0
     hop_size: 100.0
 training_params:
+  normalize_inputs: true  # per-fold, per-electrode z-score from training rows
   tensorboard_logging: false
   min_lag: -1000
-  max_lag: 1250
-  lag_step_size: 250
+  max_lag: 1100
+  lag_step_size: 100
   lag: null
   batch_size: 64
   epochs: 50

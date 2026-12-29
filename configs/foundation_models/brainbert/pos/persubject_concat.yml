@@ -22,7 +22,7 @@ task_config:
         constructor_name: brainbert_finetune
         params:
           model_dir: /scratch/gpfs/HASSON/lucy/PODCAST/podcast-benchmark/models/brainbert/pretrained_model
-          temporal_patches_to_keep: 3
+          temporal_patches_to_keep: 1
           feature_cache: true
         feature_cache: true
         per_subject_feature_concat: false
@@ -38,8 +38,8 @@ training_params:
   early_stopping_patience: 10
   n_folds: 5
   min_lag: -1000
-  max_lag: 1500
-  lag_step_size: 500
+  max_lag: 1100
+  lag_step_size: 100
   losses:
   - cross_entropy
   loss_weights:
@@ -52,12 +52,7 @@ training_params:
   smaller_is_better: false
 trial_name: brainbert_persubject_concat_pos
 model_spec:
-  constructor_name: mlp_probe_decoder
+  constructor_name: exact_linear_probe
   params:
-    layer_sizes:
-    - 5
-    dropout: 0.0
-    use_layer_norm: true
     output_dim: 5
-    embedding_dim: 5
   sub_models: {}

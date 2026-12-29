@@ -363,7 +363,11 @@ class DIVERDecoder(nn.Module):
     """
 
     def __init__(
-        self, diver_model, output_activation: str = "linear", output_dim: int = None
+        self,
+        diver_model,
+        output_activation: str = "linear",
+        output_dim: int = None,
+        temporal_patches_to_keep: int = None,
     ):
         """
         Args:
@@ -373,11 +377,38 @@ class DIVERDecoder(nn.Module):
                 - "softmax": For multiclass classification (output_dim>1)
                 - "linear": No activation (for regression)
             output_dim: Output dimension of the model
+            temporal_patches_to_keep: If set, cached features are average-pooled over
+                DIVER's patch (time) axis to this many bins before flattening.
         """
         super().__init__()
+        if temporal_patches_to_keep is not None and temporal_patches_to_keep < 1:
+            raise ValueError(
+                "DIVER temporal_patches_to_keep must be at least 1: "
+                f"got {temporal_patches_to_keep}."
+            )
         self.diver_model = diver_model
         self.output_activation = output_activation
         self.output_dim = output_dim
+        self.temporal_patches_to_keep = temporal_patches_to_keep
+
+    def _pool_temporal_patches(self, features):
+        """Average [batch, channels, patches, d_model] tokens over the patch axis."""
+        if self.temporal_patches_to_keep is None:
+            return features
+        if features.ndim != 4:
+            raise ValueError(
+                "DIVER temporal pooling expects [batch, channels, patches, d_model] "
+                f"features, got {tuple(features.shape)}."
+            )
+        batch_size, num_channels, num_patches, d_model = features.shape
+        pooled = F.adaptive_avg_pool1d(
+            features.reshape(batch_size * num_channels, num_patches, d_model)
+            .transpose(1, 2),
+            self.temporal_patches_to_keep,
+        )
+        return pooled.transpose(1, 2).reshape(
+            batch_size, num_channels, self.temporal_patches_to_keep, d_model
+        )
 
     def _get_data_info_list(self, x, **kwargs):
         xyz_id = kwargs.get("xyz_id", None)
@@ -416,16 +447,17 @@ class DIVERDecoder(nn.Module):
                 "and ft_model_input_adapter on the wrapped DIVER model."
             )
         data_info_list = self._get_data_info_list(x, **kwargs)
-        return self.diver_model.ft_model_input_adapter(
-            self.diver_model.feature_extraction_func(
-                self.diver_model.backbone(
-                    x,
-                    data_info_list=data_info_list,
-                    use_mask=False,
-                    return_encoder_output=True,
-                ),
+        features = self.diver_model.feature_extraction_func(
+            self.diver_model.backbone(
+                x,
                 data_info_list=data_info_list,
+                use_mask=False,
+                return_encoder_output=True,
             ),
+            data_info_list=data_info_list,
+        )
+        return self.diver_model.ft_model_input_adapter(
+            self._pool_temporal_patches(features),
             data_info_list=data_info_list,
         )
 
@@ -572,6 +604,12 @@ def create_diver_finetuning_model(model_params):
     width = model_params.get("width", d_model)
     depth = model_params.get("depth", e_layer)
     num_mlp_layers = model_params.get("num_mlp_layers", 2)
+    temporal_patches_to_keep = model_params.get("temporal_patches_to_keep")
+    if temporal_patches_to_keep is not None and not feature_cache:
+        # The end-to-end finetune head is sized for the unpooled patch sequence.
+        raise ValueError(
+            "DIVER temporal_patches_to_keep is only supported with feature_cache: true."
+        )
 
     # Get task_info_dict from model_params (set by config setter)
     task_info_dict = model_params.get("_task_info_dict")
@@ -706,7 +744,10 @@ def create_diver_finetuning_model(model_params):
 
     # Wrap in DIVERDecoder for Podcast benchmark interface
     decoder = DIVERDecoder(
-        diver_model, output_activation=output_activation, output_dim=output_dim
+        diver_model,
+        output_activation=output_activation,
+        output_dim=output_dim,
+        temporal_patches_to_keep=temporal_patches_to_keep,
     )
 
     return decoder

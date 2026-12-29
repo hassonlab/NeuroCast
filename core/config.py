@@ -156,6 +156,10 @@ class TrainingParams:
     tensorboard_logging: bool = False
     # If true, normalizes targets (Y) to zero mean and unit variance using training set statistics.
     normalize_targets: bool = False
+    # If true, z-scores each input channel (axis 1 of the neural features) with the mean and std of the
+    # fold's training rows, pooled over every other axis. Gradient-trained models only; the exact linear
+    # probe always standardizes its own features.
+    normalize_inputs: bool = False
     # If true, shuffles targets to create a sanity check baseline (should break model performance).
     shuffle_targets: bool = False
     # Number of independently seeded repetitions for each lag in a null-control run.
@@ -164,11 +168,11 @@ class TrainingParams:
     # If true, writes best-checkpoint out-of-fold test predictions to the results
     # directory for paired downstream analyses.
     save_test_predictions: bool = False
-    # If true, validation and test metrics (and loss) are computed once on the whole split's outputs. If false
-    # (the default, and how earlier results were produced), they are computed per batch and averaged over
+    # If true, validation and test metrics (and loss) are computed once on the whole split's outputs (the
+    # default). If false (how earlier results were produced), they are computed per batch and averaged over
     # batches, which biases rank metrics such as ROC-AUC towards 0.5 at small batch sizes: a batch of 4 often
     # holds one class only (scored 0.5) and ranks only within itself. Training-phase metrics stay per batch.
-    eval_metrics_over_full_split: bool = False
+    eval_metrics_over_full_split: bool = True
 
     # --------------------------------------------------------------------------
     # Optimizer extras (optional)
