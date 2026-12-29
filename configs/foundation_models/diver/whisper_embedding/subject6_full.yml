@@ -1,13 +1,8 @@
 config_setter_name: foundation_feature_cache
 model_spec:
-  constructor_name: mlp_probe_decoder
+  constructor_name: exact_linear_probe
   params:
-    layer_sizes:
-    - 50
-    dropout: 0.0
-    use_layer_norm: true
     output_dim: 50
-    embedding_dim: 50
   sub_models: {}
 task_config:
   data_params:
@@ -33,6 +28,7 @@ task_config:
         constructor_name: diver_finetune
         params:
           d_model: 256
+          temporal_patches_to_keep: 1
           deepspeed_pth_format: true
           e_layer: 12
           foundation_dir: /scratch/gpfs/HASSON/lucy/PODCAST/podcast-benchmark/models/diver/pretrained_model/256_mp_rank_00_model_states.pt
@@ -54,13 +50,13 @@ training_params:
   early_stopping_metric: cosine_sim
   early_stopping_patience: 10
   epochs: 100
-  lag_step_size: 500
+  lag_step_size: 100
   learning_rate: 1.0e-05
   loss_weights:
   - 1.0
   losses:
   - mse
-  max_lag: 1500
+  max_lag: 1100
   metrics:
   - mse
   - corr

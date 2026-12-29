@@ -1,13 +1,13 @@
 import inspect
 import math
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import torch
-from torch.utils.data import Dataset
+from torch.utils.data import DataLoader, Dataset
 
 from utils import data_utils
 
@@ -65,6 +65,21 @@ def _apply_preprocessing(data, preprocessing_fns, preprocessor_params, **context
             data = preprocessing_fn(data, params)
 
     return data
+
+
+def _capture_rng_state():
+    """Return the current NumPy and PyTorch (CPU and CUDA) random states."""
+    cuda_state = torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None
+    return np.random.get_state(), torch.get_rng_state(), cuda_state
+
+
+def _restore_rng_state(state) -> None:
+    """Set the NumPy and PyTorch random states captured by _capture_rng_state."""
+    numpy_state, torch_state, cuda_state = state
+    np.random.set_state(numpy_state)
+    torch.set_rng_state(torch_state)
+    if cuda_state is not None:
+        torch.cuda.set_rng_state_all(cuda_state)
 
 
 class RawNeuralDataset:
@@ -297,10 +312,15 @@ class RawNeuralDataset:
         chunk_paths = []
         chunk_row_positions = []
         all_targets = self._targets_to_numpy(selected_rows_df)
+        # Every chunk starts from the same random state. A preprocessor that draws
+        # random numbers (for example a randomly initialised foundation encoder,
+        # which is rebuilt for each chunk) then gives the same result in every chunk.
+        rng_state = _capture_rng_state()
         try:
             for chunk_idx, start in enumerate(
                 range(0, len(selected_rows_df), chunk_size)
             ):
+                _restore_rng_state(rng_state)
                 stop = min(start + chunk_size, len(selected_rows_df))
                 row_positions = np.arange(start, stop, dtype=np.int64)
                 chunk_rows_df = selected_rows_df.iloc[row_positions]
@@ -369,6 +389,8 @@ class PreprocessedChunkStore:
     data_df: pd.DataFrame
     targets: torch.Tensor
     subject_channel_counts: list[int]
+    # Lag-level results derived from the features, reused across null repetitions.
+    cache: dict = field(default_factory=dict, repr=False, compare=False)
 
     def cleanup(self):
         for path in self.chunk_paths:
@@ -376,6 +398,19 @@ class PreprocessedChunkStore:
                 Path(path).unlink()
             except FileNotFoundError:
                 pass
+        self.cache.clear()
+
+    @property
+    def num_feature_blocks(self) -> int:
+        return len(self.chunk_paths)
+
+    def feature_block(self, block_idx: int):
+        """Return one chunk's `(row_positions, features)`."""
+        with np.load(self.chunk_paths[block_idx]) as loaded:
+            return (
+                loaded["row_positions"].astype(np.int64, copy=False),
+                torch.from_numpy(np.asarray(loaded["data"], dtype=np.float32)),
+            )
 
     def get_loader(
         self,
@@ -397,6 +432,61 @@ class PreprocessedChunkStore:
             seed=seed,
             chunk_row_positions=self.chunk_row_positions,
         )
+
+
+@dataclass
+class InMemoryLagData:
+    """One lag's preprocessed rows held in memory.
+
+    Shares the interface of `PreprocessedChunkStore`, so training code does not
+    need to know whether a lag's features live in memory or in chunk files.
+    """
+
+    neural_data: torch.Tensor
+    targets: torch.Tensor
+    data_df: pd.DataFrame
+    subject_channel_counts: list[int]
+    # Lag-level results derived from the features, reused across null repetitions.
+    cache: dict = field(default_factory=dict, repr=False, compare=False)
+
+    def cleanup(self):
+        self.cache.clear()
+
+    # Rows per block when features are read in blocks (bounds float64 working memory).
+    FEATURE_BLOCK_ROWS = 2048
+
+    @property
+    def num_feature_blocks(self) -> int:
+        return max(1, -(-len(self.targets) // self.FEATURE_BLOCK_ROWS))
+
+    def feature_block(self, block_idx: int):
+        """Return `(row_positions, features)` for one contiguous block of rows."""
+        if not 0 <= block_idx < self.num_feature_blocks:
+            raise IndexError(block_idx)
+        start = block_idx * self.FEATURE_BLOCK_ROWS
+        stop = min(start + self.FEATURE_BLOCK_ROWS, len(self.targets))
+        return np.arange(start, stop, dtype=np.int64), self.neural_data[start:stop]
+
+    def get_loader(
+        self,
+        indices,
+        task_config,
+        targets,
+        batch_size: int,
+        shuffle: bool = False,
+        seed: int = 0,
+    ):
+        # `seed` is unused: shuffling follows PyTorch's global random state, which
+        # keeps in-memory batch order identical to earlier results.
+        index = torch.as_tensor(indices, dtype=torch.long)
+        dataset = NeuralDictDataset(
+            self.neural_data[index],
+            data_utils.df_columns_to_tensors(
+                self.data_df, task_config.task_specific_config.input_fields, indices
+            ),
+            targets[index],
+        )
+        return DataLoader(dataset, batch_size=batch_size, shuffle=shuffle)
 
 
 class ChunkedPreprocessedLoader:

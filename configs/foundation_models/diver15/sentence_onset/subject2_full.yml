@@ -1,0 +1,64 @@
+config_setter_name: foundation_feature_cache
+model_spec:
+  constructor_name: exact_linear_probe
+  params:
+    output_dim: 1
+  sub_models: {}
+task_config:
+  data_params:
+    channel_reg_ex: null
+    data_root: data
+    do_drop_bads: true
+    electrode_file_path: null
+    per_subject_electrodes: null
+    preprocessing_fn_name:
+    - foundation_feature_cache
+    preprocessor_params:
+    - mode: normal
+      batch_size: 4
+      foundation_model_spec:
+        constructor_name: diver15_encoder
+        params:
+          weights: puppet_BTB64_s42
+          read_depth: 1
+          tap: n_plus_org
+          feature_cache: true
+        feature_cache: true
+        per_subject_feature_concat: false
+        sub_models: {}
+    signal_unit: uV
+    subject_ids:
+    - 2
+    target_sr: 500
+    use_high_gamma: false
+    window_width: 1.0
+  task_name: sentence_onset_task
+  task_specific_config:
+    negative_margin_s: 0.75
+    negatives_per_positive: 5
+    sentence_csv_path: processed_data/all_sentences_podcast.csv
+training_params:
+  batch_size: 4
+  early_stopping_metric: roc_auc
+  early_stopping_patience: 10
+  epochs: 100
+  lag_step_size: 100
+  learning_rate: 1.0e-05
+  loss_weights:
+  - 1.0
+  losses:
+  - bce_with_logits
+  max_lag: 1100
+  metrics:
+  - roc_auc
+  - sensitivity_logits
+  - specificity_logits
+  - f1_logits
+  - precision_logits
+  - acc_logits
+  min_lag: -1000
+  n_folds: 5
+  smaller_is_better: false
+  tensorboard_logging: false
+  weight_decay: 1.0e-05
+trial_name: diver15_subject2_full_sentence_onset

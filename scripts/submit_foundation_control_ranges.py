@@ -6,9 +6,16 @@ from __future__ import annotations
 import argparse
 import shlex
 import subprocess
+import sys
 from pathlib import Path
 
 import yaml
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from scripts.job_time_limit import time_flag  # noqa: E402
 
 
 FOUNDATION_MODELS = ("brainbert", "diver", "popt")
@@ -16,9 +23,11 @@ CONTROL_TYPES = {
     "random-init": Path("configs/controls/foundation_random_init"),
     "shuffled-targets": Path("configs/controls/foundation_shuffled_targets"),
 }
-EXCLUDED_TASKS = {"llm_decoding"}
+EXCLUDED_TASKS = {"llm_embedding_pretraining"}
 RUN_VARIANTS = ("supersubject", *(f"subject{i}_full" for i in range(1, 10)))
-LAG_RANGES = ((-1000, 0), (0, 1000))
+# max_lag is exclusive, so the second range ends at 1000 ms.
+LAG_STEP = 100
+LAG_RANGES = ((-1000, 0), (0, 1000 + LAG_STEP))
 
 
 def parse_args() -> argparse.Namespace:
@@ -100,21 +109,26 @@ def command_for_range(
     range_tag = f"{min_lag}-to-{max_lag}"
     config_tag = config.stem.replace("_", "-")
     trial_control = control_type.replace("-", "_")
+    main_args = [
+        "--training_params.num_null_repetitions=1",
+        "--training_params.lag=null",
+        f"--training_params.min_lag={min_lag}",
+        f"--training_params.max_lag={max_lag}",
+        f"--training_params.lag_step_size={LAG_STEP}",
+        f"--trial_name={config.stem}_{trial_control}_{range_tag}",
+        *shlex.split(config_overrides),
+    ]
+    # The estimated limit comes before user flags so an explicit --time wins.
     return [
         "sbatch",
         f"--job-name=foundation-{control_type}-{config_tag}-{range_tag}",
+        time_flag(config, main_args),
         *shlex.split(sbatch_flags),
         "submit.sh",
         "main.py",
         "--config",
         str(config),
-        "--training_params.num_null_repetitions=1",
-        "--training_params.lag=null",
-        f"--training_params.min_lag={min_lag}",
-        f"--training_params.max_lag={max_lag}",
-        "--training_params.lag_step_size=500",
-        f"--trial_name={config.stem}_{trial_control}_{range_tag}",
-        *shlex.split(config_overrides),
+        *main_args,
     ]
 
 

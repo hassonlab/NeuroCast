@@ -43,6 +43,7 @@ nav:
       - Task Reference: task-reference.md
       - Registry API: api-reference.md
       - Baseline Results: baseline-results.md
+      - Exact Linear Probe Results: exact-linear-probe-results.md
 
 markdown_extensions:
   - pymdownx.highlight:

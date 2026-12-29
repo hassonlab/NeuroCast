@@ -1,13 +1,8 @@
 config_setter_name: foundation_feature_cache
 model_spec:
-  constructor_name: mlp_probe_decoder
+  constructor_name: exact_linear_probe
   params:
-    layer_sizes:
-    - 1
-    dropout: 0.0
-    use_layer_norm: true
     output_dim: 1
-    input_dropout: 0.5
   sub_models: {}
 task_config:
   data_params:
@@ -35,7 +30,7 @@ task_config:
         constructor_name: brainbert_finetune
         params:
           model_dir: /scratch/gpfs/HASSON/lucy/PODCAST/podcast-benchmark/models/brainbert/pretrained_model
-          temporal_patches_to_keep: 3
+          temporal_patches_to_keep: 1
           feature_cache: true
         feature_cache: true
         per_subject_feature_concat: false
@@ -54,7 +49,7 @@ task_config:
 training_params:
   tensorboard_logging: false
   batch_size: 4
-  early_stopping_metric: f1_logits
+  early_stopping_metric: roc_auc
   early_stopping_patience: 10
   epochs: 100
   lag_step_size: 100
@@ -74,6 +69,6 @@ training_params:
   min_lag: -1000
   n_folds: 5
   smaller_is_better: false
-  weight_decay: 0.001
+  weight_decay: 1.0e-05
 trial_name: brain_treebank_cars2_brainbert_sentence_onset_subject7
 run_mode: per_subject

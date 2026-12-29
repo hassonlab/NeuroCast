@@ -18,7 +18,7 @@ from core.config import ExperimentConfig, MultiTaskConfig
 from core import registry
 from utils import data_utils
 from utils.config_utils import load_config, get_nested_value
-from utils.dataset import RawNeuralDataset
+from utils.dataset import InMemoryLagData, RawNeuralDataset
 from utils.decoding_utils import (
     _build_fold_loaders,
     _create_optimizer,
@@ -32,6 +32,7 @@ from utils.decoding_utils import (
 from main import _build_run_units
 from utils.model_utils import build_model_from_spec
 from utils.module_loader_utils import import_all_from_package
+from utils.device import pick_device
 
 
 import_all_from_package("models", recursive=True)
@@ -90,7 +91,7 @@ def _reset_cuda_peak(device: torch.device):
 
 def _resolve_device(device_name: str) -> torch.device:
     if device_name == "auto":
-        return torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        return pick_device()
     return torch.device(device_name)
 
 
@@ -338,12 +339,12 @@ def profile_config(
     cache_build_seconds = 0.0
     cache_peak = "n/a"
     loaders = _build_fold_loaders(
-        neural_data,
-        data_df,
+        InMemoryLagData(neural_data, Y, data_df, subject_channel_counts),
         unit_config.task_config,
         split_indices,
         target_splits,
         training_params,
+        fold_num,
     )
 
     all_fns = setup_metrics_and_loss(training_params)

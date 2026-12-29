@@ -1,0 +1,911 @@
+# Source config for new-results/: raw results/ dirs from the 2026-12-05 full
+# training-matrix run plus the 2026-12-07 reruns (latest run per config).
+# Clean with:
+#   python scripts/clean_paper_result_config.py --config configs/new_results_source.yml --output-root new-results
+colors:
+  linear: '#B07AA1'
+  baseline: '#4C78A8'
+  brainbert: '#54A24B'
+  diver: '#F58518'
+  popt: '#E45756'
+  best: '#F58518'
+  brainbert_3bins: '#88D27A'
+  diver_3bins: '#FFBF79'
+model_summary:
+  neural_conv_decoder:
+    enabled: true
+    config: configs/baselines/content_noncontent_task/neural_conv_decoder/supersubject.yml
+    output_name: neural_conv_decoder_summary
+plotting:
+  half_peak_profile_conditions:
+  - super_subject
+  lag_curve_conditions:
+  - super_subject
+  - per_subject
+  lag_plot_xlim:
+  - -1000
+  - 1000
+  lag_curve_models:
+  - baseline
+  - linear
+  - brainbert
+  - diver
+  - popt
+  valid_best_lags:
+  - -1000
+  - -900
+  - -800
+  - -700
+  - -600
+  - -500
+  - -400
+  - -300
+  - -200
+  - -100
+  - 0
+  - 100
+  - 200
+  - 300
+  - 400
+  - 500
+  - 600
+  - 700
+  - 800
+  - 900
+  - 1000
+  best_lag_model_bar_textures:
+    baseline: ///
+    linear: ///
+  half_peak_profile:
+    enabled: true
+    model: baseline
+    output_name: baseline_half_peak_profile
+    interpolate: true
+  exclude_llm_decoding_and_gpt_surprise: false
+  column_per_group_layout: true
+  exclude_tasks:
+  - gpt_surprise_multiclass
+  - llm_decoding
+  - llm_embedding_pretraining
+  include_overall_scores: false
+  per_region_brains:
+    ignore_right_hemisphere: true
+    colormaps:
+      default: hot
+  include_error_bars: true
+  check_best_lag_significance: false
+  correct_best_lag_significance: false
+  best_lag_summary_plot_style: bar
+  task_groups:
+    Semantic:
+    - gpt_surprise
+    - gpt_surprise_multiclass
+    - sentence_onset
+    Syntactic:
+    - content_noncontent
+    - pos
+    Auditory:
+    - volume_level
+    - iu_boundary
+    Mixed:
+    - whisper_embedding
+    - word_embedding
+    - llm_decoding
+    - llm_embedding_pretraining
+  task_display_names:
+    content_noncontent: Content vs. Non-Content
+    gpt_surprise: LLM Surprise
+    gpt_surprise_multiclass: LLM Surprise Multiclass
+    iu_boundary: IU Boundary
+    llm_decoding: Brain LLM
+    llm_embedding_pretraining: LLM Embedding Pretraining
+    pos: Part of Speech
+    sentence_onset: Sentence Onset
+    volume_level: Audio Envelope
+    whisper_embedding: Whisper Embedding
+    word_embedding: Word Embedding
+  model_display_names:
+    linear: Linear
+    baseline: CNN
+    brainbert: BrainBERT
+    diver: DIVER
+    popt: PopT
+    brainbert_3bins: BrainBERT (3 bins)
+    diver_3bins: DIVER (3 bins)
+metrics:
+  gpt_surprise:
+    column: test_corr_mean
+    higher_is_better: true
+    label: Correlation
+    chance_level: 0.0
+    min: 0.0
+    max: 0.45
+  content_noncontent:
+    column: test_roc_auc_mean
+    higher_is_better: true
+    label: ROC-AUC
+    chance_level: 0.5
+    min: 0.49
+    max: 0.75
+  gpt_surprise_multiclass:
+    column: test_roc_auc_multiclass_mean
+    higher_is_better: true
+    label: ROC-AUC
+    chance_level: 0.5
+    min: 0.49
+    max: 0.65
+  iu_boundary:
+    column: test_roc_auc_mean
+    higher_is_better: true
+    label: ROC-AUC
+    chance_level: 0.5
+    min: 0.49
+    max: 0.95
+  pos:
+    column: test_roc_auc_multiclass_mean
+    higher_is_better: true
+    label: ROC-AUC
+    chance_level: 0.5
+    min: 0.49
+    max: 0.7
+  sentence_onset:
+    column: test_roc_auc_mean
+    higher_is_better: true
+    label: ROC-AUC
+    chance_level: 0.5
+    min: 0.49
+    max: 0.95
+  volume_level:
+    column: test_corr_mean
+    higher_is_better: true
+    label: Correlation
+    min: 0.0
+    max: 0.9
+  whisper_embedding:
+    column: test_pairwise_accuracy_mean
+    higher_is_better: true
+    label: ROC-AUC
+    chance_level: 0.5
+    min: 0.49
+    max: 0.95
+  word_embedding:
+    column: test_word_avg_auc_roc_mean
+    higher_is_better: true
+    label: ROC-AUC
+    chance_level: 0.5
+    min: 0.49
+    max: 0.95
+cleaning:
+  lag_bounds:
+    diver:
+      volume_level:
+        min: -1000
+        max: 1000
+results:
+  baseline:
+    # Placeholder: CNN volume runs predate the current matrix; replace once
+    # configs/baselines/volume_level_decoding_task/neural_conv_decoder/* are rerun.
+    volume_level:
+      super_subject: benchmark-results/baseline/volume_level/super_subject
+      per_subject: benchmark-results/baseline/volume_level/per_subject
+      per_region: benchmark-results/baseline/volume_level/per_region
+    word_embedding:
+      super_subject: results/ensemble_model_10_glove_supersubject_2026-12-05-16-16-27
+      per_subject: results/ensemble_model_10_glove_per_subject_2026-12-05-16-16-27
+      per_region: results/ensemble_model_10_glove_per_region_2026-12-05-16-16-27
+    sentence_onset:
+      super_subject: results/sentence_onset_lr_supersubject_2026-12-07-11-29-18
+      per_subject: results/sentence_onset_lr_per_subject_2026-12-07-11-32-10
+      per_region: results/sentence_onset_lr_per_region_2026-12-07-11-33-18
+    gpt_surprise:
+      super_subject: results/gpt_surprise_supersubject_2026-12-07-13-05-13
+      per_subject: results/gpt_surprise_per_subject_2026-12-07-13-07-07
+      per_region: results/gpt_surprise_per_region_2026-12-07-13-09-52
+    gpt_surprise_multiclass:
+      super_subject: results/gpt_surprise_multiclass_supersubject_2026-12-07-13-10-45
+      per_subject: results/gpt_surprise_multiclass_per_subject_2026-12-07-13-11-18
+      per_region: results/gpt_surprise_per_region_2026-12-05-16-22-17
+    content_noncontent:
+      super_subject: results/content_noncontent_task_sig_elecs_mlp_early_stop_roc_supersubject_2026-12-05-16-22-39
+      per_subject: results/content_noncontent_task_sig_elecs_mlp_early_stop_roc_per_subject_2026-12-05-16-22-42
+      per_region: results/content_noncontent_task_sig_elecs_mlp_early_stop_roc_per_region_2026-12-05-16-22-38
+    pos:
+      super_subject: results/pos_task_sig_elecs_without_other_classes_supersubject_2026-12-05-16-23-59
+      per_subject: results/pos_task_sig_elecs_without_other_classes_per_subject_2026-12-05-16-24-19
+      per_region: results/pos_task_sig_elecs_without_other_classes_per_region_2026-12-05-16-25-33
+    whisper_embedding:
+      super_subject: results/neural_conv_whisper_embedding_supersubject_2026-12-05-16-27-35
+      per_subject: results/neural_conv_whisper_embedding_per_subject_2026-12-05-16-27-15
+      per_region: results/neural_conv_whisper_embedding_per_region_2026-12-05-16-46-16
+    iu_boundary:
+      super_subject: results/iu_boundary_lr_supersubject_2026-12-07-11-33-16
+      per_subject: results/iu_boundary_lr_per_subject_2026-12-07-11-36-18
+      per_region: results/iu_boundary_lr_per_region_2026-12-07-11-36-18
+  linear:
+    word_embedding:
+      super_subject: results/ridge_regression_word_embedding_supersubject_2026-12-05-17-07-04
+      per_subject: results/ridge_regression_word_embedding_per_subject_2026-12-05-17-08-42
+    whisper_embedding:
+      super_subject: results/ridge_regression_whisper_embedding_supersubject_2026-12-07-13-13-33
+      per_subject: results/ridge_regression_whisper_embedding_per_subject_2026-12-05-17-10-07
+    gpt_surprise:
+      super_subject: results/ridge_regression_gpt_surprise_supersubject_2026-12-05-17-14-57
+      per_subject: results/ridge_regression_gpt_surprise_per_subject_2026-12-05-17-16-00
+      per_region: results/ridge_regression_gpt_surprise_per_region_2026-12-05-17-18-07
+    volume_level:
+      super_subject: results/ridge_regression_volume_level_supersubject_2026-12-05-17-18-11
+      per_subject: results/ridge_regression_volume_level_per_subject_2026-12-05-17-19-13
+      per_region: results/ridge_regression_volume_level_per_region_2026-12-05-17-21-50
+    sentence_onset:
+      super_subject: results/ridge_logistic_regression_sentence_onset_supersubject_2026-12-05-17-23-49
+      per_subject: results/ridge_logistic_regression_sentence_onset_per_subject_2026-12-05-17-28-41
+      per_region: results/ridge_logistic_regression_sentence_onset_per_region_2026-12-05-17-43-23
+    content_noncontent:
+      super_subject: results/ridge_logistic_regression_content_noncontent_supersubject_2026-12-05-17-47-09
+      per_subject: results/ridge_logistic_regression_content_noncontent_per_subject_2026-12-05-17-48-24
+      per_region: results/ridge_logistic_regression_content_noncontent_per_region_2026-12-05-17-48-48
+    gpt_surprise_multiclass:
+      super_subject: results/ridge_logistic_regression_gpt_surprise_multiclass_supersubject_2026-12-05-17-53-55
+      per_subject: results/ridge_logistic_regression_gpt_surprise_multiclass_per_subject_2026-12-05-17-54-58
+      per_region: results/ridge_logistic_regression_gpt_surprise_multiclass_per_region_2026-12-05-17-56-00
+    pos:
+      super_subject: results/ridge_logistic_regression_pos_supersubject_2026-12-05-17-56-26
+      per_subject: results/ridge_logistic_regression_pos_per_subject_2026-12-05-18-00-19
+      per_region: results/ridge_logistic_regression_pos_per_region_2026-12-05-18-00-48
+    iu_boundary:
+      super_subject: results/ridge_logistic_regression_iu_boundary_supersubject_2026-12-05-18-04-32
+      per_subject: results/ridge_logistic_regression_iu_boundary_per_subject_2026-12-05-18-07-55
+      per_region: results/ridge_logistic_regression_iu_boundary_per_region_2026-12-05-18-10-01
+  brainbert:
+    word_embedding:
+      super_subject: results/brainbert_supersubject_word_embedding_2026-12-05-18-16-34
+      per_subject:
+      - results/brainbert_subject1_full_word_embedding_2026-12-05-18-17-01
+      - results/brainbert_subject2_full_word_embedding_2026-12-05-18-17-02
+      - results/brainbert_subject3_full_word_embedding_2026-12-05-18-32-28
+      - results/brainbert_subject4_full_word_embedding_2026-12-05-18-37-44
+      - results/brainbert_subject5_full_word_embedding_2026-12-05-18-38-11
+      - results/brainbert_subject6_full_word_embedding_2026-12-05-18-40-17
+      - results/brainbert_subject7_full_word_embedding_2026-12-05-18-55-40
+      - results/brainbert_subject8_full_word_embedding_2026-12-05-19-09-26
+      - results/brainbert_subject9_full_word_embedding_2026-12-05-19-11-56
+      # Placeholder: 2026-11 controls; onset tasks early-stopped on f1_logits.
+      random_init:
+        super_subject: benchmark-results/brainbert/word_embedding/random_init/super_subject
+        per_subject: benchmark-results/brainbert/word_embedding/random_init/per_subject
+    whisper_embedding:
+      super_subject: results/brainbert_supersubject_whisper_embedding_2026-12-05-19-17-23
+      per_subject:
+      - results/brainbert_subject1_full_whisper_embedding_2026-12-05-19-16-03
+      - results/brainbert_subject2_full_whisper_embedding_2026-12-05-19-20-11
+      - results/brainbert_subject3_full_whisper_embedding_2026-12-05-19-21-50
+      - results/brainbert_subject4_full_whisper_embedding_2026-12-05-19-27-20
+      - results/brainbert_subject5_full_whisper_embedding_2026-12-05-19-36-45
+      - results/brainbert_subject6_full_whisper_embedding_2026-12-05-19-38-47
+      - results/brainbert_subject7_full_whisper_embedding_2026-12-05-19-40-20
+      - results/brainbert_subject8_full_whisper_embedding_2026-12-05-19-46-46
+      - results/brainbert_subject9_full_whisper_embedding_2026-12-05-19-50-37
+      # Placeholder: 2026-11 controls; onset tasks early-stopped on f1_logits.
+      random_init:
+        super_subject: benchmark-results/brainbert/whisper_embedding/random_init/super_subject
+        per_subject: benchmark-results/brainbert/whisper_embedding/random_init/per_subject
+    sentence_onset:
+      super_subject: results/brainbert_supersubject_sentence_onset_2026-12-07-11-38-45
+      per_subject:
+      - results/brainbert_subject1_full_sentence_onset_2026-12-07-11-36-59
+      - results/brainbert_subject2_full_sentence_onset_2026-12-07-11-36-58
+      - results/brainbert_subject3_full_sentence_onset_2026-12-07-11-37-17
+      - results/brainbert_subject4_full_sentence_onset_2026-12-07-11-37-06
+      - results/brainbert_subject5_full_sentence_onset_2026-12-07-11-37-06
+      - results/brainbert_subject6_full_sentence_onset_2026-12-07-11-39-02
+      - results/brainbert_subject7_full_sentence_onset_2026-12-07-11-39-02
+      - results/brainbert_subject8_full_sentence_onset_2026-12-07-11-39-12
+      - results/brainbert_subject9_full_sentence_onset_2026-12-07-11-40-19
+      # Placeholder: 2026-11 controls; onset tasks early-stopped on f1_logits.
+      random_init:
+        super_subject: benchmark-results/brainbert/sentence_onset/random_init/super_subject
+        per_subject: benchmark-results/brainbert/sentence_onset/random_init/per_subject
+    gpt_surprise:
+      super_subject: results/brainbert_supersubject_gpt_surprise_2026-12-05-20-16-55
+      per_subject:
+      - results/brainbert_subject1_full_gpt_surprise_2026-12-05-20-20-13
+      - results/brainbert_subject2_full_gpt_surprise_2026-12-05-20-21-01
+      - results/brainbert_subject3_full_gpt_surprise_2026-12-05-20-23-41
+      - results/brainbert_subject4_full_gpt_surprise_2026-12-05-20-24-17
+      - results/brainbert_subject5_full_gpt_surprise_2026-12-05-20-25-37
+      - results/brainbert_subject6_full_gpt_surprise_2026-12-05-20-25-40
+      - results/brainbert_subject7_full_gpt_surprise_2026-12-05-20-28-19
+      - results/brainbert_subject8_full_gpt_surprise_2026-12-05-20-32-24
+      - results/brainbert_subject9_full_gpt_surprise_2026-12-05-20-34-04
+      # Placeholder: 2026-11 controls; onset tasks early-stopped on f1_logits.
+      random_init:
+        super_subject: benchmark-results/brainbert/gpt_surprise/random_init/super_subject
+        per_subject: benchmark-results/brainbert/gpt_surprise/random_init/per_subject
+    gpt_surprise_multiclass:
+      super_subject: results/brainbert_supersubject_gpt_surprise_multiclass_2026-12-05-20-44-22
+      per_subject:
+      - results/brainbert_subject1_full_gpt_surprise_multiclass_2026-12-05-20-44-14
+      - results/brainbert_subject2_full_gpt_surprise_multiclass_2026-12-05-20-48-44
+      - results/brainbert_subject3_full_gpt_surprise_multiclass_2026-12-05-20-52-42
+      - results/brainbert_subject4_full_gpt_surprise_multiclass_2026-12-05-20-53-17
+      - results/brainbert_subject5_full_gpt_surprise_multiclass_2026-12-05-20-54-09
+      - results/brainbert_subject6_full_gpt_surprise_multiclass_2026-12-05-20-58-20
+      - results/brainbert_subject7_full_gpt_surprise_multiclass_2026-12-05-20-59-32
+      - results/brainbert_subject8_full_gpt_surprise_multiclass_2026-12-05-21-03-42
+      - results/brainbert_subject9_full_gpt_surprise_multiclass_2026-12-05-21-06-24
+      # Placeholder: 2026-11 controls; onset tasks early-stopped on f1_logits.
+      random_init:
+        super_subject: benchmark-results/brainbert/gpt_surprise_multiclass/random_init/super_subject
+        per_subject: benchmark-results/brainbert/gpt_surprise_multiclass/random_init/per_subject
+    content_noncontent:
+      super_subject: results/brainbert_supersubject_content_noncontent_2026-12-05-21-11-45
+      per_subject:
+      - results/brainbert_subject1_full_content_noncontent_2026-12-05-21-11-02
+      - results/brainbert_subject2_full_content_noncontent_2026-12-05-21-12-10
+      - results/brainbert_subject3_full_content_noncontent_2026-12-05-21-14-10
+      - results/brainbert_subject4_full_content_noncontent_2026-12-05-21-17-05
+      - results/brainbert_subject5_full_content_noncontent_2026-12-05-21-30-51
+      - results/brainbert_subject6_full_content_noncontent_2026-12-05-21-30-18
+      - results/brainbert_subject7_full_content_noncontent_2026-12-05-21-31-58
+      - results/brainbert_subject8_full_content_noncontent_2026-12-05-21-31-47
+      - results/brainbert_subject9_full_content_noncontent_2026-12-05-21-33-35
+      # Placeholder: 2026-11 controls; onset tasks early-stopped on f1_logits.
+      random_init:
+        super_subject: benchmark-results/brainbert/content_noncontent/random_init/super_subject
+        per_subject: benchmark-results/brainbert/content_noncontent/random_init/per_subject
+    pos:
+      super_subject: results/brainbert_supersubject_pos_2026-12-05-21-38-44
+      per_subject:
+      - results/brainbert_subject1_full_pos_2026-12-05-21-37-20
+      - results/brainbert_subject2_full_pos_2026-12-05-21-37-56
+      - results/brainbert_subject3_full_pos_2026-12-05-21-39-41
+      - results/brainbert_subject4_full_pos_2026-12-05-21-44-38
+      - results/brainbert_subject5_full_pos_2026-12-05-21-52-07
+      - results/brainbert_subject6_full_pos_2026-12-05-21-52-07
+      - results/brainbert_subject7_full_pos_2026-12-05-21-53-36
+      - results/brainbert_subject8_full_pos_2026-12-05-21-55-51
+      - results/brainbert_subject9_full_pos_2026-12-05-22-01-06
+      # Placeholder: 2026-11 controls; onset tasks early-stopped on f1_logits.
+      random_init:
+        super_subject: benchmark-results/brainbert/pos/random_init/super_subject
+        per_subject: benchmark-results/brainbert/pos/random_init/per_subject
+    iu_boundary:
+      super_subject: results/brainbert_supersubject_iu_boundary_2026-12-07-11-42-38
+      per_subject:
+      - results/brainbert_subject1_full_iu_boundary_2026-12-07-11-45-41
+      - results/brainbert_subject2_full_iu_boundary_2026-12-07-11-46-55
+      - results/brainbert_subject3_full_iu_boundary_2026-12-07-11-47-13
+      - results/brainbert_subject4_full_iu_boundary_2026-12-07-11-47-29
+      - results/brainbert_subject5_full_iu_boundary_2026-12-07-11-49-23
+      - results/brainbert_subject6_full_iu_boundary_2026-12-07-11-49-24
+      - results/brainbert_subject7_full_iu_boundary_2026-12-07-11-49-17
+      - results/brainbert_subject8_full_iu_boundary_2026-12-07-11-49-41
+      - results/brainbert_subject9_full_iu_boundary_2026-12-07-11-51-07
+      # Placeholder: 2026-11 controls; onset tasks early-stopped on f1_logits.
+      random_init:
+        super_subject: benchmark-results/brainbert/iu_boundary/random_init/super_subject
+        per_subject: benchmark-results/brainbert/iu_boundary/random_init/per_subject
+    volume_level:
+      super_subject: results/brainbert_supersubject_volume_level_2026-12-05-22-29-18
+      per_subject:
+      - results/brainbert_subject1_full_volume_level_2026-12-05-22-27-09
+      - results/brainbert_subject2_full_volume_level_2026-12-05-22-28-11
+      - results/brainbert_subject3_full_volume_level_2026-12-05-22-28-58
+      - results/brainbert_subject4_full_volume_level_2026-12-05-22-31-13
+      - results/brainbert_subject5_full_volume_level_2026-12-05-22-31-26
+      - results/brainbert_subject6_full_volume_level_2026-12-05-22-31-45
+      - results/brainbert_subject7_full_volume_level_2026-12-05-22-31-48
+      - results/brainbert_subject8_full_volume_level_2026-12-05-22-33-58
+      - results/brainbert_subject9_full_volume_level_2026-12-05-22-35-10
+      # Placeholder: 2026-11 controls; onset tasks early-stopped on f1_logits.
+      random_init:
+        super_subject: benchmark-results/brainbert/volume_level/random_init/super_subject
+        per_subject: benchmark-results/brainbert/volume_level/random_init/per_subject
+  diver:
+    word_embedding:
+      super_subject: results/diver_supersubject_word_embedding_2026-12-05-22-38-22
+      per_subject:
+      - results/diver_subject1_full_word_embedding_2026-12-05-22-39-00
+      - results/diver_subject2_full_word_embedding_2026-12-05-22-39-00
+      - results/diver_subject3_full_word_embedding_2026-12-05-22-40-08
+      - results/diver_subject4_full_word_embedding_2026-12-05-22-40-32
+      - results/diver_subject5_full_word_embedding_2026-12-05-22-51-25
+      - results/diver_subject6_full_word_embedding_2026-12-05-23-08-33
+      - results/diver_subject7_full_word_embedding_2026-12-05-23-10-51
+      - results/diver_subject8_full_word_embedding_2026-12-05-23-19-50
+      - results/diver_subject9_full_word_embedding_2026-12-05-23-24-50
+      # Placeholder: 2026-11 controls; onset tasks early-stopped on f1_logits.
+      random_init:
+        super_subject: benchmark-results/diver/word_embedding/random_init/super_subject
+        per_subject: benchmark-results/diver/word_embedding/random_init/per_subject
+    whisper_embedding:
+      super_subject: results/diver_supersubject_whisper_embedding_2026-12-05-23-27-31
+      per_subject:
+      - results/diver_subject1_full_whisper_embedding_2026-12-05-23-42-38
+      - results/diver_subject2_full_whisper_embedding_2026-12-05-23-44-19
+      - results/diver_subject3_full_whisper_embedding_2026-12-05-23-44-43
+      - results/diver_subject4_full_whisper_embedding_2026-12-05-23-50-09
+      - results/diver_subject5_full_whisper_embedding_2026-12-05-23-51-17
+      - results/diver_subject6_full_whisper_embedding_2026-12-06-00-02-25
+      - results/diver_subject7_full_whisper_embedding_2026-12-06-00-07-03
+      - results/diver_subject8_full_whisper_embedding_2026-12-06-00-09-05
+      - results/diver_subject9_full_whisper_embedding_2026-12-06-00-13-26
+      # Placeholder: 2026-11 controls; onset tasks early-stopped on f1_logits.
+      random_init:
+        super_subject: benchmark-results/diver/whisper_embedding/random_init/super_subject
+        per_subject: benchmark-results/diver/whisper_embedding/random_init/per_subject
+    sentence_onset:
+      super_subject: results/diver_supersubject_sentence_onset_2026-12-07-11-51-59
+      per_subject:
+      - results/diver_subject1_full_sentence_onset_2026-12-07-11-52-19
+      - results/diver_subject2_full_sentence_onset_2026-12-07-11-52-42
+      - results/diver_subject3_full_sentence_onset_2026-12-07-11-54-04
+      - results/diver_subject4_full_sentence_onset_2026-12-07-11-55-40
+      - results/diver_subject5_full_sentence_onset_2026-12-07-11-56-13
+      - results/diver_subject6_full_sentence_onset_2026-12-07-11-57-38
+      - results/diver_subject7_full_sentence_onset_2026-12-07-11-58-00
+      - results/diver_subject8_full_sentence_onset_2026-12-07-11-58-05
+      - results/diver_subject9_full_sentence_onset_2026-12-07-11-58-44
+      # Placeholder: 2026-11 controls; onset tasks early-stopped on f1_logits.
+      random_init:
+        super_subject: benchmark-results/diver/sentence_onset/random_init/super_subject
+        per_subject: benchmark-results/diver/sentence_onset/random_init/per_subject
+    gpt_surprise:
+      super_subject: results/diver_supersubject_gpt_surprise_2026-12-06-00-41-12
+      per_subject:
+      - results/diver_subject1_full_gpt_surprise_2026-12-06-00-44-23
+      - results/diver_subject2_full_gpt_surprise_2026-12-06-00-45-49
+      - results/diver_subject3_full_gpt_surprise_2026-12-06-00-47-57
+      - results/diver_subject4_full_gpt_surprise_2026-12-06-00-49-07
+      - results/diver_subject5_full_gpt_surprise_2026-12-06-00-50-28
+      - results/diver_subject6_full_gpt_surprise_2026-12-06-00-51-57
+      - results/diver_subject7_full_gpt_surprise_2026-12-06-00-57-50
+      - results/diver_subject8_full_gpt_surprise_2026-12-06-00-58-01
+      - results/diver_subject9_full_gpt_surprise_2026-12-06-01-02-29
+      # Placeholder: 2026-11 controls; onset tasks early-stopped on f1_logits.
+      random_init:
+        super_subject: benchmark-results/diver/gpt_surprise/random_init/super_subject
+        per_subject: benchmark-results/diver/gpt_surprise/random_init/per_subject
+    gpt_surprise_multiclass:
+      super_subject: results/diver_supersubject_gpt_surprise_multiclass_2026-12-06-01-03-25
+      per_subject:
+      - results/diver_subject1_full_gpt_surprise_multiclass_2026-12-06-01-05-47
+      - results/diver_subject2_full_gpt_surprise_multiclass_2026-12-06-01-09-05
+      - results/diver_subject3_full_gpt_surprise_multiclass_2026-12-06-01-13-05
+      - results/diver_subject4_full_gpt_surprise_multiclass_2026-12-06-01-13-41
+      - results/diver_subject5_full_gpt_surprise_multiclass_2026-12-06-01-14-31
+      - results/diver_subject6_full_gpt_surprise_multiclass_2026-12-06-01-15-15
+      - results/diver_subject7_full_gpt_surprise_multiclass_2026-12-06-01-20-18
+      - results/diver_subject8_full_gpt_surprise_multiclass_2026-12-06-01-20-21
+      - results/diver_subject9_full_gpt_surprise_multiclass_2026-12-06-01-20-35
+      # Placeholder: 2026-11 controls; onset tasks early-stopped on f1_logits.
+      random_init:
+        super_subject: benchmark-results/diver/gpt_surprise_multiclass/random_init/super_subject
+        per_subject: benchmark-results/diver/gpt_surprise_multiclass/random_init/per_subject
+    content_noncontent:
+      super_subject: results/diver_supersubject_content_noncontent_2026-12-06-01-26-17
+      per_subject:
+      - results/diver_subject1_full_content_noncontent_2026-12-06-01-25-26
+      - results/diver_subject2_full_content_noncontent_2026-12-06-01-30-58
+      - results/diver_subject3_full_content_noncontent_2026-12-06-01-34-03
+      - results/diver_subject4_full_content_noncontent_2026-12-06-01-34-57
+      - results/diver_subject5_full_content_noncontent_2026-12-06-01-43-06
+      - results/diver_subject6_full_content_noncontent_2026-12-06-01-44-56
+      - results/diver_subject7_full_content_noncontent_2026-12-06-01-45-31
+      - results/diver_subject8_full_content_noncontent_2026-12-06-01-45-50
+      - results/diver_subject9_full_content_noncontent_2026-12-06-01-51-49
+      # Placeholder: 2026-11 controls; onset tasks early-stopped on f1_logits.
+      random_init:
+        super_subject: benchmark-results/diver/content_noncontent/random_init/super_subject
+        per_subject: benchmark-results/diver/content_noncontent/random_init/per_subject
+    pos:
+      super_subject: results/diver_supersubject_pos_2026-12-06-01-58-36
+      per_subject:
+      - results/diver_subject1_full_pos_2026-12-06-01-59-30
+      - results/diver_subject2_full_pos_2026-12-06-02-02-29
+      - results/diver_subject3_full_pos_2026-12-06-02-04-42
+      - results/diver_subject4_full_pos_2026-12-06-02-09-25
+      - results/diver_subject5_full_pos_2026-12-06-02-08-53
+      - results/diver_subject6_full_pos_2026-12-06-02-08-59
+      - results/diver_subject7_full_pos_2026-12-06-02-15-36
+      - results/diver_subject8_full_pos_2026-12-06-02-15-53
+      - results/diver_subject9_full_pos_2026-12-06-02-18-28
+      # Placeholder: 2026-11 controls; onset tasks early-stopped on f1_logits.
+      random_init:
+        super_subject: benchmark-results/diver/pos/random_init/super_subject
+        per_subject: benchmark-results/diver/pos/random_init/per_subject
+    iu_boundary:
+      super_subject: results/diver_supersubject_iu_boundary_2026-12-07-12-00-25
+      per_subject:
+      - results/diver_subject1_full_iu_boundary_2026-12-07-11-59-24
+      - results/diver_subject2_full_iu_boundary_2026-12-07-11-59-22
+      - results/diver_subject3_full_iu_boundary_2026-12-07-12-02-54
+      - results/diver_subject4_full_iu_boundary_2026-12-07-12-02-28
+      - results/diver_subject5_full_iu_boundary_2026-12-07-12-02-28
+      - results/diver_subject6_full_iu_boundary_2026-12-07-12-03-55
+      - results/diver_subject7_full_iu_boundary_2026-12-07-12-05-00
+      - results/diver_subject8_full_iu_boundary_2026-12-07-12-06-47
+      - results/diver_subject9_full_iu_boundary_2026-12-07-12-07-27
+      # Placeholder: 2026-11 controls; onset tasks early-stopped on f1_logits.
+      random_init:
+        super_subject: benchmark-results/diver/iu_boundary/random_init/super_subject
+        per_subject: benchmark-results/diver/iu_boundary/random_init/per_subject
+    volume_level:
+      super_subject: results/diver_supersubject_volume_level_2026-12-06-02-58-38
+      per_subject:
+      - results/diver_subject1_full_volume_level_2026-12-06-02-57-51
+      - results/diver_subject2_full_volume_level_2026-12-06-02-59-26
+      - results/diver_subject3_full_volume_level_2026-12-06-03-01-36
+      - results/diver_subject4_full_volume_level_2026-12-06-03-01-39
+      - results/diver_subject5_full_volume_level_2026-12-06-03-02-10
+      - results/diver_subject6_full_volume_level_2026-12-06-03-02-10
+      - results/diver_subject7_full_volume_level_2026-12-06-03-05-10
+      - results/diver_subject8_full_volume_level_2026-12-06-03-04-54
+      - results/diver_subject9_full_volume_level_2026-12-06-03-05-12
+      # Placeholder: 2026-11 controls; onset tasks early-stopped on f1_logits.
+      random_init:
+        super_subject: benchmark-results/diver/volume_level/random_init/super_subject
+        per_subject: benchmark-results/diver/volume_level/random_init/per_subject
+  popt:
+    word_embedding:
+      super_subject: results/popt_supersubject_word_embedding_2026-12-06-03-07-34
+      per_subject:
+      - results/popt_subject1_full_word_embedding_2026-12-06-03-05-39
+      - results/popt_subject2_full_word_embedding_2026-12-06-03-09-04
+      - results/popt_subject3_full_word_embedding_2026-12-06-03-10-25
+      - results/popt_subject4_full_word_embedding_2026-12-06-03-16-01
+      - results/popt_subject5_full_word_embedding_2026-12-06-03-16-01
+      - results/popt_subject6_full_word_embedding_2026-12-06-03-16-17
+      - results/popt_subject7_full_word_embedding_2026-12-06-03-16-15
+      - results/popt_subject8_full_word_embedding_2026-12-06-03-18-36
+      - results/popt_subject9_full_word_embedding_2026-12-06-03-18-48
+      # Placeholder: 2026-11 controls; onset tasks early-stopped on f1_logits.
+      random_init:
+        super_subject: benchmark-results/popt/word_embedding/random_init/super_subject
+        per_subject: benchmark-results/popt/word_embedding/random_init/per_subject
+    whisper_embedding:
+      super_subject: results/popt_supersubject_whisper_embedding_2026-12-06-03-24-05
+      per_subject:
+      - results/popt_subject1_full_whisper_embedding_2026-12-06-03-26-46
+      - results/popt_subject2_full_whisper_embedding_2026-12-06-03-27-54
+      - results/popt_subject3_full_whisper_embedding_2026-12-06-03-30-16
+      - results/popt_subject4_full_whisper_embedding_2026-12-06-03-36-22
+      - results/popt_subject5_full_whisper_embedding_2026-12-06-03-41-34
+      - results/popt_subject6_full_whisper_embedding_2026-12-06-03-44-18
+      - results/popt_subject7_full_whisper_embedding_2026-12-06-03-44-34
+      - results/popt_subject8_full_whisper_embedding_2026-12-06-03-45-27
+      - results/popt_subject9_full_whisper_embedding_2026-12-06-03-48-15
+      # Placeholder: 2026-11 controls; onset tasks early-stopped on f1_logits.
+      random_init:
+        super_subject: benchmark-results/popt/whisper_embedding/random_init/super_subject
+        per_subject: benchmark-results/popt/whisper_embedding/random_init/per_subject
+    sentence_onset:
+      super_subject: results/popt_supersubject_sentence_onset_2026-12-07-12-11-35
+      per_subject:
+      - results/popt_subject1_full_sentence_onset_2026-12-07-12-10-17
+      - results/popt_subject2_full_sentence_onset_2026-12-07-12-12-05
+      - results/popt_subject3_full_sentence_onset_2026-12-07-12-12-27
+      - results/popt_subject4_full_sentence_onset_2026-12-07-12-14-07
+      - results/popt_subject5_full_sentence_onset_2026-12-07-12-16-13
+      - results/popt_subject6_full_sentence_onset_2026-12-07-12-20-47
+      - results/popt_subject7_full_sentence_onset_2026-12-07-12-20-43
+      - results/popt_subject8_full_sentence_onset_2026-12-07-12-20-35
+      - results/popt_subject9_full_sentence_onset_2026-12-07-12-20-52
+      # Placeholder: 2026-11 controls; onset tasks early-stopped on f1_logits.
+      random_init:
+        super_subject: benchmark-results/popt/sentence_onset/random_init/super_subject
+        per_subject: benchmark-results/popt/sentence_onset/random_init/per_subject
+    gpt_surprise:
+      super_subject: results/popt_supersubject_gpt_surprise_2026-12-06-04-08-59
+      per_subject:
+      - results/popt_subject1_full_gpt_surprise_2026-12-06-04-10-07
+      - results/popt_subject2_full_gpt_surprise_2026-12-06-04-10-51
+      - results/popt_subject3_full_gpt_surprise_2026-12-06-04-10-45
+      - results/popt_subject4_full_gpt_surprise_2026-12-06-04-11-42
+      - results/popt_subject5_full_gpt_surprise_2026-12-06-04-13-43
+      - results/popt_subject6_full_gpt_surprise_2026-12-06-04-14-02
+      - results/popt_subject7_full_gpt_surprise_2026-12-06-04-14-30
+      - results/popt_subject8_full_gpt_surprise_2026-12-06-04-15-26
+      - results/popt_subject9_full_gpt_surprise_2026-12-06-04-16-34
+      # Placeholder: 2026-11 controls; onset tasks early-stopped on f1_logits.
+      random_init:
+        super_subject: benchmark-results/popt/gpt_surprise/random_init/super_subject
+        per_subject: benchmark-results/popt/gpt_surprise/random_init/per_subject
+    gpt_surprise_multiclass:
+      super_subject: results/popt_supersubject_gpt_surprise_multiclass_2026-12-06-04-18-47
+      per_subject:
+      - results/popt_subject1_full_gpt_surprise_multiclass_2026-12-06-04-17-45
+      - results/popt_subject2_full_gpt_surprise_multiclass_2026-12-06-04-21-08
+      - results/popt_subject3_full_gpt_surprise_multiclass_2026-12-06-04-26-07
+      - results/popt_subject4_full_gpt_surprise_multiclass_2026-12-06-04-29-43
+      - results/popt_subject5_full_gpt_surprise_multiclass_2026-12-06-04-30-54
+      - results/popt_subject6_full_gpt_surprise_multiclass_2026-12-06-04-31-22
+      - results/popt_subject7_full_gpt_surprise_multiclass_2026-12-06-04-31-48
+      - results/popt_subject8_full_gpt_surprise_multiclass_2026-12-06-04-38-50
+      - results/popt_subject9_full_gpt_surprise_multiclass_2026-12-06-04-40-36
+      # Placeholder: 2026-11 controls; onset tasks early-stopped on f1_logits.
+      random_init:
+        super_subject: benchmark-results/popt/gpt_surprise_multiclass/random_init/super_subject
+        per_subject: benchmark-results/popt/gpt_surprise_multiclass/random_init/per_subject
+    content_noncontent:
+      super_subject: results/popt_supersubject_content_noncontent_2026-12-06-04-47-33
+      per_subject:
+      - results/popt_subject1_full_content_noncontent_2026-12-06-04-45-12
+      - results/popt_subject2_full_content_noncontent_2026-12-06-04-45-11
+      - results/popt_subject3_full_content_noncontent_2026-12-06-04-47-07
+      - results/popt_subject4_full_content_noncontent_2026-12-06-04-46-55
+      - results/popt_subject5_full_content_noncontent_2026-12-06-04-46-55
+      - results/popt_subject6_full_content_noncontent_2026-12-06-04-53-01
+      - results/popt_subject7_full_content_noncontent_2026-12-06-04-55-23
+      - results/popt_subject8_full_content_noncontent_2026-12-06-05-00-23
+      - results/popt_subject9_full_content_noncontent_2026-12-06-05-01-09
+      # Placeholder: 2026-11 controls; onset tasks early-stopped on f1_logits.
+      random_init:
+        super_subject: benchmark-results/popt/content_noncontent/random_init/super_subject
+        per_subject: benchmark-results/popt/content_noncontent/random_init/per_subject
+    pos:
+      super_subject: results/popt_supersubject_pos_2026-12-06-05-03-46
+      per_subject:
+      - results/popt_subject1_full_pos_2026-12-06-05-04-03
+      - results/popt_subject2_full_pos_2026-12-06-05-04-03
+      - results/popt_subject3_full_pos_2026-12-06-05-07-05
+      - results/popt_subject4_full_pos_2026-12-06-05-08-13
+      - results/popt_subject5_full_pos_2026-12-06-05-08-42
+      - results/popt_subject6_full_pos_2026-12-06-05-10-23
+      - results/popt_subject7_full_pos_2026-12-06-05-15-23
+      - results/popt_subject8_full_pos_2026-12-06-05-18-12
+      - results/popt_subject9_full_pos_2026-12-06-05-19-57
+      # Placeholder: 2026-11 controls; onset tasks early-stopped on f1_logits.
+      random_init:
+        super_subject: benchmark-results/popt/pos/random_init/super_subject
+        per_subject: benchmark-results/popt/pos/random_init/per_subject
+    iu_boundary:
+      super_subject: results/popt_supersubject_iu_boundary_2026-12-07-12-24-07
+      per_subject:
+      - results/popt_subject1_full_iu_boundary_2026-12-07-12-22-12
+      - results/popt_subject2_full_iu_boundary_2026-12-07-12-23-09
+      - results/popt_subject3_full_iu_boundary_2026-12-07-12-23-31
+      - results/popt_subject4_full_iu_boundary_2026-12-07-12-24-58
+      - results/popt_subject5_full_iu_boundary_2026-12-07-12-25-00
+      - results/popt_subject6_full_iu_boundary_2026-12-07-12-26-20
+      - results/popt_subject7_full_iu_boundary_2026-12-07-12-28-36
+      - results/popt_subject8_full_iu_boundary_2026-12-07-12-28-30
+      - results/popt_subject9_full_iu_boundary_2026-12-07-12-29-24
+      # Placeholder: 2026-11 controls; onset tasks early-stopped on f1_logits.
+      random_init:
+        super_subject: benchmark-results/popt/iu_boundary/random_init/super_subject
+        per_subject: benchmark-results/popt/iu_boundary/random_init/per_subject
+    volume_level:
+      super_subject: results/popt_supersubject_volume_level_2026-12-06-05-40-56
+      per_subject:
+      - results/popt_subject1_full_volume_level_2026-12-06-05-40-38
+      - results/popt_subject2_full_volume_level_2026-12-06-05-40-38
+      - results/popt_subject3_full_volume_level_2026-12-06-05-41-57
+      - results/popt_subject4_full_volume_level_2026-12-06-05-42-47
+      - results/popt_subject5_full_volume_level_2026-12-06-05-45-23
+      - results/popt_subject6_full_volume_level_2026-12-06-05-45-56
+      - results/popt_subject7_full_volume_level_2026-12-06-05-47-27
+      - results/popt_subject8_full_volume_level_2026-12-06-05-48-55
+      - results/popt_subject9_full_volume_level_2026-12-06-05-49-39
+      # Placeholder: 2026-11 controls; onset tasks early-stopped on f1_logits.
+      random_init:
+        super_subject: benchmark-results/popt/volume_level/random_init/super_subject
+        per_subject: benchmark-results/popt/volume_level/random_init/per_subject
+  brainbert_3bins:
+    word_embedding:
+      super_subject: results/brainbert_3bins_supersubject_word_embedding_2026-12-06-05-52-10
+      per_subject:
+      - results/brainbert_3bins_subject1_full_word_embedding_2026-12-06-05-51-30
+      - results/brainbert_3bins_subject2_full_word_embedding_2026-12-06-05-52-33
+      - results/brainbert_3bins_subject3_full_word_embedding_2026-12-06-05-53-48
+      - results/brainbert_3bins_subject4_full_word_embedding_2026-12-06-05-54-13
+      - results/brainbert_3bins_subject5_full_word_embedding_2026-12-06-05-54-13
+      - results/brainbert_3bins_subject6_full_word_embedding_2026-12-06-05-58-14
+      - results/brainbert_3bins_subject7_full_word_embedding_2026-12-06-06-04-28
+      - results/brainbert_3bins_subject8_full_word_embedding_2026-12-06-06-09-26
+      - results/brainbert_3bins_subject9_full_word_embedding_2026-12-06-06-17-48
+    whisper_embedding:
+      super_subject: results/brainbert_3bins_supersubject_whisper_embedding_2026-12-06-06-22-55
+      per_subject:
+      - results/brainbert_3bins_subject1_full_whisper_embedding_2026-12-06-06-23-51
+      - results/brainbert_3bins_subject2_full_whisper_embedding_2026-12-06-06-32-28
+      - results/brainbert_3bins_subject3_full_whisper_embedding_2026-12-06-06-37-59
+      - results/brainbert_3bins_subject4_full_whisper_embedding_2026-12-06-06-40-13
+      - results/brainbert_3bins_subject5_full_whisper_embedding_2026-12-06-06-41-38
+      - results/brainbert_3bins_subject6_full_whisper_embedding_2026-12-06-06-41-50
+      - results/brainbert_3bins_subject7_full_whisper_embedding_2026-12-06-06-45-14
+      - results/brainbert_3bins_subject8_full_whisper_embedding_2026-12-06-06-47-40
+      - results/brainbert_3bins_subject9_full_whisper_embedding_2026-12-06-06-52-59
+    sentence_onset:
+      super_subject: results/brainbert_3bins_supersubject_sentence_onset_2026-12-07-12-34-23
+      per_subject:
+      - results/brainbert_3bins_subject1_full_sentence_onset_2026-12-07-12-31-50
+      - results/brainbert_3bins_subject2_full_sentence_onset_2026-12-07-12-32-33
+      - results/brainbert_3bins_subject3_full_sentence_onset_2026-12-07-12-33-45
+      - results/brainbert_3bins_subject4_full_sentence_onset_2026-12-07-12-33-34
+      - results/brainbert_3bins_subject5_full_sentence_onset_2026-12-07-12-33-37
+      - results/brainbert_3bins_subject6_full_sentence_onset_2026-12-07-12-34-15
+      - results/brainbert_3bins_subject7_full_sentence_onset_2026-12-07-12-34-09
+      - results/brainbert_3bins_subject8_full_sentence_onset_2026-12-07-12-36-52
+      - results/brainbert_3bins_subject9_full_sentence_onset_2026-12-07-12-38-11
+    gpt_surprise:
+      super_subject: results/brainbert_3bins_supersubject_gpt_surprise_2026-12-06-07-16-30
+      per_subject:
+      - results/brainbert_3bins_subject1_full_gpt_surprise_2026-12-06-07-19-04
+      - results/brainbert_3bins_subject2_full_gpt_surprise_2026-12-06-07-20-29
+      - results/brainbert_3bins_subject3_full_gpt_surprise_2026-12-06-07-22-02
+      - results/brainbert_3bins_subject4_full_gpt_surprise_2026-12-06-07-25-41
+      - results/brainbert_3bins_subject5_full_gpt_surprise_2026-12-06-07-25-51
+      - results/brainbert_3bins_subject6_full_gpt_surprise_2026-12-06-07-27-25
+      - results/brainbert_3bins_subject7_full_gpt_surprise_2026-12-06-07-27-44
+      - results/brainbert_3bins_subject8_full_gpt_surprise_2026-12-06-07-28-19
+      - results/brainbert_3bins_subject9_full_gpt_surprise_2026-12-06-07-29-26
+    gpt_surprise_multiclass:
+      super_subject: results/brainbert_3bins_supersubject_gpt_surprise_multiclass_2026-12-06-07-33-34
+      per_subject:
+      - results/brainbert_3bins_subject1_full_gpt_surprise_multiclass_2026-12-06-07-31-35
+      - results/brainbert_3bins_subject2_full_gpt_surprise_multiclass_2026-12-06-07-31-46
+      - results/brainbert_3bins_subject3_full_gpt_surprise_multiclass_2026-12-06-07-34-56
+      - results/brainbert_3bins_subject4_full_gpt_surprise_multiclass_2026-12-06-07-37-07
+      - results/brainbert_3bins_subject5_full_gpt_surprise_multiclass_2026-12-06-07-44-39
+      - results/brainbert_3bins_subject6_full_gpt_surprise_multiclass_2026-12-06-07-46-18
+      - results/brainbert_3bins_subject7_full_gpt_surprise_multiclass_2026-12-06-07-47-20
+      - results/brainbert_3bins_subject8_full_gpt_surprise_multiclass_2026-12-06-07-47-56
+      - results/brainbert_3bins_subject9_full_gpt_surprise_multiclass_2026-12-06-07-48-24
+    content_noncontent:
+      super_subject: results/brainbert_3bins_supersubject_content_noncontent_2026-12-06-07-52-16
+      per_subject:
+      - results/brainbert_3bins_subject1_full_content_noncontent_2026-12-06-08-02-10
+      - results/brainbert_3bins_subject2_full_content_noncontent_2026-12-06-08-03-28
+      - results/brainbert_3bins_subject3_full_content_noncontent_2026-12-06-08-05-04
+      - results/brainbert_3bins_subject4_full_content_noncontent_2026-12-06-08-07-23
+      - results/brainbert_3bins_subject5_full_content_noncontent_2026-12-06-08-07-26
+      - results/brainbert_3bins_subject6_full_content_noncontent_2026-12-06-08-07-26
+      - results/brainbert_3bins_subject7_full_content_noncontent_2026-12-06-08-09-19
+      - results/brainbert_3bins_subject8_full_content_noncontent_2026-12-06-08-11-44
+      - results/brainbert_3bins_subject9_full_content_noncontent_2026-12-06-08-14-12
+    pos:
+      super_subject: results/brainbert_3bins_supersubject_pos_2026-12-06-08-17-46
+      per_subject:
+      - results/brainbert_3bins_subject1_full_pos_2026-12-06-08-19-11
+      - results/brainbert_3bins_subject2_full_pos_2026-12-06-08-23-15
+      - results/brainbert_3bins_subject3_full_pos_2026-12-06-08-23-22
+      - results/brainbert_3bins_subject4_full_pos_2026-12-06-08-26-31
+      - results/brainbert_3bins_subject5_full_pos_2026-12-06-08-27-06
+      - results/brainbert_3bins_subject6_full_pos_2026-12-06-08-30-00
+      - results/brainbert_3bins_subject7_full_pos_2026-12-06-08-31-50
+      - results/brainbert_3bins_subject8_full_pos_2026-12-06-08-34-24
+      - results/brainbert_3bins_subject9_full_pos_2026-12-06-08-35-28
+    iu_boundary:
+      super_subject: results/brainbert_3bins_supersubject_iu_boundary_2026-12-07-12-41-39
+      per_subject:
+      - results/brainbert_3bins_subject1_full_iu_boundary_2026-12-07-12-39-16
+      - results/brainbert_3bins_subject2_full_iu_boundary_2026-12-07-12-39-15
+      - results/brainbert_3bins_subject3_full_iu_boundary_2026-12-07-12-40-00
+      - results/brainbert_3bins_subject4_full_iu_boundary_2026-12-07-12-41-36
+      - results/brainbert_3bins_subject5_full_iu_boundary_2026-12-07-12-41-29
+      - results/brainbert_3bins_subject6_full_iu_boundary_2026-12-07-12-41-27
+      - results/brainbert_3bins_subject7_full_iu_boundary_2026-12-07-12-41-41
+      - results/brainbert_3bins_subject8_full_iu_boundary_2026-12-07-12-42-02
+      - results/brainbert_3bins_subject9_full_iu_boundary_2026-12-07-12-46-01
+    volume_level:
+      super_subject: results/brainbert_3bins_supersubject_volume_level_2026-12-06-08-58-37
+      per_subject:
+      - results/brainbert_3bins_subject1_full_volume_level_2026-12-06-08-56-19
+      - results/brainbert_3bins_subject2_full_volume_level_2026-12-06-08-57-56
+      - results/brainbert_3bins_subject3_full_volume_level_2026-12-06-08-59-15
+      - results/brainbert_3bins_subject4_full_volume_level_2026-12-06-09-00-01
+      - results/brainbert_3bins_subject5_full_volume_level_2026-12-06-09-04-10
+      - results/brainbert_3bins_subject6_full_volume_level_2026-12-06-09-05-21
+      - results/brainbert_3bins_subject7_full_volume_level_2026-12-06-09-06-02
+      - results/brainbert_3bins_subject8_full_volume_level_2026-12-06-09-06-05
+      - results/brainbert_3bins_subject9_full_volume_level_2026-12-06-09-07-09
+  diver_3bins:
+    word_embedding:
+      super_subject: results/diver_3bins_supersubject_word_embedding_2026-12-06-09-08-00
+      per_subject:
+      - results/diver_3bins_subject1_full_word_embedding_2026-12-06-09-09-52
+      - results/diver_3bins_subject2_full_word_embedding_2026-12-06-09-09-51
+      - results/diver_3bins_subject3_full_word_embedding_2026-12-06-09-10-33
+      - results/diver_3bins_subject4_full_word_embedding_2026-12-06-09-11-45
+      - results/diver_3bins_subject5_full_word_embedding_2026-12-06-09-13-51
+      - results/diver_3bins_subject6_full_word_embedding_2026-12-06-09-14-44
+      - results/diver_3bins_subject7_full_word_embedding_2026-12-06-09-16-37
+      - results/diver_3bins_subject8_full_word_embedding_2026-12-06-09-18-32
+      - results/diver_3bins_subject9_full_word_embedding_2026-12-06-09-20-20
+    whisper_embedding:
+      super_subject: results/diver_3bins_supersubject_whisper_embedding_2026-12-06-09-25-37
+      per_subject:
+      - results/diver_3bins_subject1_full_whisper_embedding_2026-12-06-09-28-41
+      - results/diver_3bins_subject2_full_whisper_embedding_2026-12-06-09-39-13
+      - results/diver_3bins_subject3_full_whisper_embedding_2026-12-06-09-41-03
+      - results/diver_3bins_subject4_full_whisper_embedding_2026-12-06-09-42-14
+      - results/diver_3bins_subject5_full_whisper_embedding_2026-12-06-09-44-47
+      - results/diver_3bins_subject6_full_whisper_embedding_2026-12-06-09-44-53
+      - results/diver_3bins_subject7_full_whisper_embedding_2026-12-06-09-58-25
+      - results/diver_3bins_subject8_full_whisper_embedding_2026-12-06-10-03-09
+      - results/diver_3bins_subject9_full_whisper_embedding_2026-12-06-10-03-15
+    sentence_onset:
+      super_subject: results/diver_3bins_supersubject_sentence_onset_2026-12-07-12-46-36
+      per_subject:
+      - results/diver_3bins_subject1_full_sentence_onset_2026-12-07-12-45-54
+      - results/diver_3bins_subject2_full_sentence_onset_2026-12-07-12-49-32
+      - results/diver_3bins_subject3_full_sentence_onset_2026-12-07-12-50-13
+      - results/diver_3bins_subject4_full_sentence_onset_2026-12-07-12-52-53
+      - results/diver_3bins_subject5_full_sentence_onset_2026-12-07-12-52-57
+      - results/diver_3bins_subject6_full_sentence_onset_2026-12-07-12-53-02
+      - results/diver_3bins_subject7_full_sentence_onset_2026-12-07-12-54-06
+      - results/diver_3bins_subject8_full_sentence_onset_2026-12-07-12-54-16
+      - results/diver_3bins_subject9_full_sentence_onset_2026-12-07-12-55-36
+    gpt_surprise:
+      super_subject: results/diver_3bins_supersubject_gpt_surprise_2026-12-06-10-40-37
+      per_subject:
+      - results/diver_3bins_subject1_full_gpt_surprise_2026-12-06-10-41-52
+      - results/diver_3bins_subject2_full_gpt_surprise_2026-12-06-10-45-03
+      - results/diver_3bins_subject3_full_gpt_surprise_2026-12-06-10-49-24
+      - results/diver_3bins_subject4_full_gpt_surprise_2026-12-06-10-52-15
+      - results/diver_3bins_subject5_full_gpt_surprise_2026-12-06-10-53-11
+      - results/diver_3bins_subject6_full_gpt_surprise_2026-12-06-10-56-15
+      - results/diver_3bins_subject7_full_gpt_surprise_2026-12-06-10-56-37
+      - results/diver_3bins_subject8_full_gpt_surprise_2026-12-06-10-58-54
+      - results/diver_3bins_subject9_full_gpt_surprise_2026-12-06-11-02-26
+    gpt_surprise_multiclass:
+      super_subject: results/diver_3bins_supersubject_gpt_surprise_multiclass_2026-12-06-11-10-40
+      per_subject:
+      - results/diver_3bins_subject1_full_gpt_surprise_multiclass_2026-12-06-11-11-02
+      - results/diver_3bins_subject2_full_gpt_surprise_multiclass_2026-12-06-11-12-21
+      - results/diver_3bins_subject3_full_gpt_surprise_multiclass_2026-12-06-11-16-26
+      - results/diver_3bins_subject4_full_gpt_surprise_multiclass_2026-12-06-11-16-20
+      - results/diver_3bins_subject5_full_gpt_surprise_multiclass_2026-12-06-11-19-16
+      - results/diver_3bins_subject6_full_gpt_surprise_multiclass_2026-12-06-11-23-34
+      - results/diver_3bins_subject7_full_gpt_surprise_multiclass_2026-12-06-11-30-04
+      - results/diver_3bins_subject8_full_gpt_surprise_multiclass_2026-12-06-11-34-28
+      - results/diver_3bins_subject9_full_gpt_surprise_multiclass_2026-12-06-11-37-45
+    content_noncontent:
+      super_subject: results/diver_3bins_supersubject_content_noncontent_2026-12-06-11-42-42
+      per_subject:
+      - results/diver_3bins_subject1_full_content_noncontent_2026-12-06-11-44-52
+      - results/diver_3bins_subject2_full_content_noncontent_2026-12-06-11-48-19
+      - results/diver_3bins_subject3_full_content_noncontent_2026-12-06-11-48-49
+      - results/diver_3bins_subject4_full_content_noncontent_2026-12-06-11-50-16
+      - results/diver_3bins_subject5_full_content_noncontent_2026-12-06-11-50-38
+      - results/diver_3bins_subject6_full_content_noncontent_2026-12-06-11-59-58
+      - results/diver_3bins_subject7_full_content_noncontent_2026-12-06-12-10-48
+      - results/diver_3bins_subject8_full_content_noncontent_2026-12-06-12-10-54
+      - results/diver_3bins_subject9_full_content_noncontent_2026-12-06-12-17-36
+    pos:
+      super_subject: results/diver_3bins_supersubject_pos_2026-12-06-12-20-52
+      per_subject:
+      - results/diver_3bins_subject1_full_pos_2026-12-06-12-20-34
+      - results/diver_3bins_subject2_full_pos_2026-12-06-12-20-40
+      - results/diver_3bins_subject3_full_pos_2026-12-06-12-21-40
+      - results/diver_3bins_subject4_full_pos_2026-12-06-12-27-36
+      - results/diver_3bins_subject5_full_pos_2026-12-06-12-35-53
+      - results/diver_3bins_subject6_full_pos_2026-12-06-12-36-18
+      - results/diver_3bins_subject7_full_pos_2026-12-06-12-36-21
+      - results/diver_3bins_subject8_full_pos_2026-12-06-12-38-06
+      - results/diver_3bins_subject9_full_pos_2026-12-06-12-41-11
+    iu_boundary:
+      super_subject: results/diver_3bins_supersubject_iu_boundary_2026-12-07-12-57-12
+      per_subject:
+      - results/diver_3bins_subject1_full_iu_boundary_2026-12-07-12-58-00
+      - results/diver_3bins_subject2_full_iu_boundary_2026-12-07-12-58-13
+      - results/diver_3bins_subject3_full_iu_boundary_2026-12-07-12-59-58
+      - results/diver_3bins_subject4_full_iu_boundary_2026-12-07-13-00-08
+      - results/diver_3bins_subject5_full_iu_boundary_2026-12-07-13-02-20
+      - results/diver_3bins_subject6_full_iu_boundary_2026-12-07-13-02-32
+      - results/diver_3bins_subject7_full_iu_boundary_2026-12-07-13-02-41
+      - results/diver_3bins_subject8_full_iu_boundary_2026-12-07-13-03-14
+      - results/diver_3bins_subject9_full_iu_boundary_2026-12-07-13-03-54
+    volume_level:
+      super_subject: results/diver_3bins_supersubject_volume_level_2026-12-06-13-09-01
+      per_subject:
+      - results/diver_3bins_subject1_full_volume_level_2026-12-06-13-15-40
+      - results/diver_3bins_subject2_full_volume_level_2026-12-06-13-16-26
+      - results/diver_3bins_subject3_full_volume_level_2026-12-06-13-16-46
+      - results/diver_3bins_subject4_full_volume_level_2026-12-06-13-17-45
+      - results/diver_3bins_subject5_full_volume_level_2026-12-06-13-21-09
+      - results/diver_3bins_subject6_full_volume_level_2026-12-06-13-21-22
+      - results/diver_3bins_subject7_full_volume_level_2026-12-06-13-29-19
+      - results/diver_3bins_subject8_full_volume_level_2026-12-06-13-29-17
+      - results/diver_3bins_subject9_full_volume_level_2026-12-06-13-30-25

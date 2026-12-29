@@ -89,11 +89,8 @@ def build_config(model: str, task: str, subject_id: int) -> dict:
             "min_lag": -1000,
             "max_lag": 1100,
             "lag_step_size": 100,
-            "weight_decay": 1.0e-3,
         }
     )
-    config["model_spec"]["params"].pop("embedding_dim", None)
-    config["model_spec"]["params"]["input_dropout"] = 0.5
     if model == "diver":
         config["model_spec"]["params"]["coordinate_root"] = (
             "processed_data/brain_treebank/coordinates"
